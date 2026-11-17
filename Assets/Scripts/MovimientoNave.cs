@@ -29,6 +29,9 @@ public class ShipMovement : MonoBehaviour
     private Vector2 input;
     private float rotationVelocity;
 
+    // Lo usa DisparoNave para frenar la nave mientras carga el disparo
+    public float MultiplicadorVelocidad { get; set; } = 1f;
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -67,13 +70,16 @@ public class ShipMovement : MonoBehaviour
                 forceMultiplier = brakeMultiplier;
             }
 
-            Vector3 force = new Vector3(input.x, input.y, 0f) * acceleration * forceMultiplier;
+            // En cámara lenta la nave se compensa para seguir moviéndose a velocidad normal
+            float comp = HabilidadNave.CompensacionTiempo;
+            Vector3 force = new Vector3(input.x, input.y, 0f) * acceleration * forceMultiplier * MultiplicadorVelocidad * comp * comp;
             rb.AddForce(force, ForceMode.Force);
         }
 
-        if (rb.linearVelocity.sqrMagnitude > maxSpeed * maxSpeed)
+        float velocidadMaxima = maxSpeed * MultiplicadorVelocidad * HabilidadNave.CompensacionTiempo;
+        if (rb.linearVelocity.sqrMagnitude > velocidadMaxima * velocidadMaxima)
         {
-            rb.linearVelocity = rb.linearVelocity.normalized * maxSpeed;
+            rb.linearVelocity = rb.linearVelocity.normalized * velocidadMaxima;
         }
 
         ClampToBounds();
