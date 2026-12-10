@@ -19,7 +19,7 @@ En el editor: F1–F5 y F8 saltan a cada parte, F6 da chatarra y F7 abre la tien
 |---|---|
 | `main` | Todo el desarrollo. Recibe el merge de cada milestone **cuando pasa su fecha**. |
 | `MS1`, `MS2`, `MS3` | Lo hecho durante cada milestone. Ahora mismo se trabaja en **`MS3`**. |
-| `TascaN` | Una rama por tarea (`Tasca28`, `Tasca29`…), creada desde el milestone actual y fusionada en él. |
+| `TascaN` | Una rama por tarea (`Tasca31`, `Tasca32`…), creada desde el milestone actual y fusionada en él. |
 
 ### Pasos para cada tarea
 1. Ponerse en `MS3` y hacer **Pull** (traer lo último).
