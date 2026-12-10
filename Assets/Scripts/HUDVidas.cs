@@ -36,7 +36,7 @@ public class HUDVidas : MonoBehaviour
     private void Awake()
     {
         if (iconos == null || iconos.Length == 0) iconos = GetComponentsInChildren<Image>(true);
-        if (nave == null) nave = FindFirstObjectByType<VidaNave>();
+        if (nave == null) nave = VidaNave.Buscar();
         if (iconos.Length == 0) return;
 
         corazon = iconos[0];

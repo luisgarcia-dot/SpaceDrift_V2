@@ -40,7 +40,7 @@ public class ParallaxCapa : MonoBehaviour
 
         if (objetivo == null)
         {
-            VidaNave nave = FindFirstObjectByType<VidaNave>();
+            VidaNave nave = VidaNave.Buscar();
             if (nave != null) objetivo = nave.transform;
         }
     }

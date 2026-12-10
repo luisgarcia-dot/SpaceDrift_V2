@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 // Para probar sin jugar todo:
 //  - En el inspector, "Empezar En" elige desde dónde arranca al darle a Play.
 //  - En el editor: F1 oleada 1 · F2 transición · F3 oleada 2 · F4 transición 2 · F5 oleada 3
-//                  F6 +100 de chatarra · F7 abrir la tienda · F8 jefe de la oleada 1.
+//                  F6 +100 de chatarra · F7 abrir la tienda · F8 jefe de la oleada 1 · F9 cambiar 1/2 jugadores.
 public class GestorPartida : MonoBehaviour
 {
     // Los valores nuevos van al final para no cambiar lo que ya está guardado en la escena
@@ -22,6 +22,7 @@ public class GestorPartida : MonoBehaviour
     [SerializeField] private GestorOleada2 oleada2;
     [SerializeField] private TransicionTierra transicion2;
     [SerializeField] private GestorOleada3 oleada3;
+    [SerializeField] private GestorDosJugadores dosJugadores;
     [SerializeField] private TiendaMercader tienda;
     [SerializeField] private AvisoFase aviso;
     [SerializeField] private GameObject ayudaDesarrollo;
@@ -41,7 +42,7 @@ public class GestorPartida : MonoBehaviour
         if (ayudaDesarrollo != null) ayudaDesarrollo.SetActive(desarrollo);
 
         // Castigo por quedarse quieto: se añade solo a la nave
-        VidaNave nave = FindFirstObjectByType<VidaNave>(FindObjectsInactive.Include);
+        VidaNave nave = VidaNave.Buscar();
         if (nave != null && nave.GetComponent<AntiCampeo>() == null) nave.gameObject.AddComponent<AntiCampeo>();
 
         Saltar(empezarEn);
@@ -60,6 +61,12 @@ public class GestorPartida : MonoBehaviour
         if (Keyboard.current.f7Key.wasPressedThisFrame && tienda != null && !TiendaMercader.Abierta)
             StartCoroutine(tienda.Abrir(2));                                                       // abrir la tienda (con cambio de habilidad)
         if (Keyboard.current.f8Key.wasPressedThisFrame) Saltar(Parte.JefeHermanos);
+        if (Keyboard.current.f9Key.wasPressedThisFrame)                                       // cambiar entre 1 y 2 jugadores
+        {
+            ModoJuego.DosJugadores = !ModoJuego.DosJugadores;
+            if (dosJugadores != null) dosJugadores.AplicarModo();
+            if (aviso != null) aviso.Mostrar(ModoJuego.DosJugadores ? "MODO 2 JUGADORES" : "MODO 1 JUGADOR", "F9 para cambiar");
+        }
     }
 
     // Botón "Volver a jugar" de la pantalla final
@@ -92,7 +99,7 @@ public class GestorPartida : MonoBehaviour
         }
 
         // Si la nave estaba destruida, vuelve con las vidas iniciales
-        VidaNave nave = FindFirstObjectByType<VidaNave>(FindObjectsInactive.Include);
+        VidaNave nave = VidaNave.Buscar();
         if (nave != null && (!nave.gameObject.activeSelf || (parte == Parte.Oleada1 && nave.Vidas != nave.VidasMaximas))) nave.Revivir(nave.VidasMaximas, nave.transform.position);
         RadiacionNave radiacion = FindFirstObjectByType<RadiacionNave>();
         if (radiacion != null) { radiacion.Activa = false; radiacion.Reiniciar(); }
@@ -114,6 +121,13 @@ public class GestorPartida : MonoBehaviour
 
         bool soloJefe1 = desde == Parte.JefeHermanos;
         if (soloJefe1) desde = Parte.Oleada1;
+
+        // Partida nueva: elegir 1 o 2 jugadores. Al saltar a otra parte (F2...F8) se mantiene el modo.
+        if (dosJugadores != null)
+        {
+            if (desde == Parte.Oleada1 && !soloJefe1) yield return dosJugadores.ElegirModo();
+            else dosJugadores.AplicarModo();
+        }
 
         if (desde <= Parte.Oleada1)
         {

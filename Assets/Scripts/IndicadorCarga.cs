@@ -31,7 +31,7 @@ public class IndicadorCarga : MonoBehaviour
         Canvas canvas = GetComponentInParent<Canvas>();
         canvasRect = canvas != null ? (RectTransform)canvas.transform : rt;
         cam = Camera.main;
-        if (disparo == null) disparo = FindFirstObjectByType<DisparoNave>();
+        if (disparo == null && VidaNave.Buscar() != null) disparo = VidaNave.Buscar().GetComponent<DisparoNave>();
         if (grupo != null) grupo.alpha = 0f;
     }
 
