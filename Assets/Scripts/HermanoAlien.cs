@@ -120,7 +120,7 @@ public class HermanoAlien : MonoBehaviour, IDanyable
         for (int i = 0; i < n; i++)
         {
             if (Fuera) yield break;
-            VidaNave nave = Oleada3Util.Nave();
+            VidaNave nave = Oleada3Util.NaveCercana(transform.position);
             Vector3 destino = nave != null && nave.isActiveAndEnabled ? nave.transform.position : new Vector3(0f, yMin + 2f, z);
             destino += (Vector3)(UnityEngine.Random.insideUnitCircle * (i == 0 ? 0.2f : 1.4f));
             destino.x = Mathf.Clamp(destino.x, xMin + 1f, xMax - 1f);
@@ -136,7 +136,7 @@ public class HermanoAlien : MonoBehaviour, IDanyable
 
     private IEnumerator PasadaRelampago()
     {
-        VidaNave nave = Oleada3Util.Nave();
+        VidaNave nave = Oleada3Util.NaveCercana(transform.position);
         float y = nave != null && nave.isActiveAndEnabled ? nave.transform.position.y : 0f;
         y = Mathf.Clamp(y, yMin + 0.8f, yMax - 2.5f);
         bool desdeIzq = transform.position.x > (xMin + xMax) * 0.5f ? false : true;
@@ -206,7 +206,7 @@ public class HermanoAlien : MonoBehaviour, IDanyable
         for (float t = 0f; t < tiempoAviso + 0.4f; t += Time.deltaTime)
         {
             if (Fuera) yield break;
-            VidaNave nave = Oleada3Util.Nave();
+            VidaNave nave = Oleada3Util.NaveCercana(transform.position);
             if (t < 0.4f + tiempoAviso * 0.55f && nave != null && nave.isActiveAndEnabled)
                 x = Mathf.MoveTowards(x, Mathf.Clamp(nave.transform.position.x, xMin + 1.5f, xMax - 1.5f), 14f * Time.deltaTime);
             transform.position = new Vector3(x, yArriba + Mathf.Sin(t * 30f) * 0.05f, z);

@@ -32,19 +32,20 @@ public class GestorOleada2 : MonoBehaviour
 
     private void Start()
     {
-        VidaNave nave = FindFirstObjectByType<VidaNave>();
+        VidaNave nave = VidaNave.Buscar();
         zJuego = nave != null ? nave.transform.position.z : 0f;
         CalcularLimites();
     }
 
     public IEnumerator Oleada()
     {
+        CalcularLimites(); // por si la cámara se ha alejado (modo 2 jugadores)
         radiacion = FindFirstObjectByType<RadiacionNave>();
         if (radiacion != null) { radiacion.Reiniciar(); radiacion.Activa = true; }
         if (aviso != null) aviso.Mostrar("OLEADA 2", "El planeta tóxico");
         yield return new WaitForSeconds(2f);
 
-        VidaNave nave = FindFirstObjectByType<VidaNave>();
+        VidaNave nave = VidaNave.Buscar();
         if (nave != null)
             PresentadorEnemigos.Presentar("radiacion", nave.transform, "RADIACIÓN",
                 "Las manchas amarillas llenan tu barra, y el planeta también si te quedas QUIETO.\nMuévete para ventilar la nave. Si se llena, pierdes una vida.", 180f);

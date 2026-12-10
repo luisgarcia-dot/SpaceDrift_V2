@@ -17,7 +17,7 @@ public class MedusaRadiactiva : MonoBehaviour, IDanyable
 
     private int vida;
     private bool inactiva;
-    private VidaNave nave;
+    private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
     private SpriteRenderer brillo;
     private Vector3 escalaVisual = Vector3.one;
     private Vector2 zonaMin = new Vector2(-8f, -3f), zonaMax = new Vector2(8f, 5f);
@@ -32,7 +32,7 @@ public class MedusaRadiactiva : MonoBehaviour, IDanyable
         brillo = SpritesRuntime.Hijo(transform, "Brillo", SpritesRuntime.CirculoSuave(), new Color(1f, 0.45f, 0.75f, 0f), 3.2f, 4, 0.2f);
     }
 
-    private void Start() { nave = FindFirstObjectByType<VidaNave>(); }
+    private void Start() {  }
 
     // Lo llama el gestor: dónde entra y por qué zona de la pantalla se mueve
     public void Configurar(Vector3 entrada, Vector2 minimo, Vector2 maximo)

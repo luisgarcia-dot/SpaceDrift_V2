@@ -63,7 +63,7 @@ public class GestorOleada : MonoBehaviour
 
     private void Start()
     {
-        VidaNave nave = FindFirstObjectByType<VidaNave>();
+        VidaNave nave = VidaNave.Buscar();
         zJuego = nave != null ? nave.transform.position.z : transform.position.z;
         CalcularLimitesPantalla();
 
@@ -77,10 +77,11 @@ public class GestorOleada : MonoBehaviour
     public IEnumerator Minuto1()
     {
         float t0 = Time.time;
+        CalcularLimitesPantalla(); // por si la cámara se ha alejado (modo 2 jugadores)
         Debug.Log("Oleada 1 · Minuto 1 · Fase 1: Tormenta");
 
         // ---------- FASE 1 · TORMENTA (0–20 s) ----------
-        VidaNave naveJugador = FindFirstObjectByType<VidaNave>();
+        VidaNave naveJugador = VidaNave.Buscar();
         if (naveJugador != null)
         {
             PresentadorEnemigos.Presentar("controles", naveJugador.transform, "CONTROLES",
