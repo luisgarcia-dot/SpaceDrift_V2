@@ -46,15 +46,21 @@ public static class Oleada3Util
         return b;
     }
 
-    // La nave aunque esté desactivada (muerta)
+    // La nave principal aunque esté desactivada (muerta)
     public static VidaNave Nave()
     {
-        return Object.FindFirstObjectByType<VidaNave>(FindObjectsInactive.Include);
+        return VidaNave.Buscar();
+    }
+
+    // La nave más cercana a un punto (en 2 jugadores hay dos)
+    public static VidaNave NaveCercana(Vector3 desde)
+    {
+        return VidaNave.MasCercana(desde);
     }
 
     public static Vector2 HaciaNave(Vector3 desde, Vector2 siNoHay)
     {
-        VidaNave n = Nave();
+        VidaNave n = NaveCercana(desde);
         if (n == null || !n.isActiveAndEnabled) return siNoHay;
         Vector2 d = n.transform.position - desde;
         return d.sqrMagnitude > 0.001f ? d.normalized : siNoHay;

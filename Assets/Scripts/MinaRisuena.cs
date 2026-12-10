@@ -24,7 +24,7 @@ public class MinaRisuena : MonoBehaviour, IDanyable
     [SerializeField] private float limiteLateral = 16f;
 
     private Vector3 velocidad;
-    private VidaNave nave;
+    private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
     private bool activada;
     private bool muerta;
     private Renderer[] renderers;
@@ -43,7 +43,7 @@ public class MinaRisuena : MonoBehaviour, IDanyable
 
     private void Start()
     {
-        nave = FindFirstObjectByType<VidaNave>();
+        
     }
 
     public void Iniciar(Vector2 direccion, float rapidez)

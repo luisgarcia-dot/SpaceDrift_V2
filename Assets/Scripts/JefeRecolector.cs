@@ -301,7 +301,7 @@ public class JefeRecolector : MonoBehaviour, IJefe
     private IEnumerator TractorGigante(float vel)
     {
         yield return AbrirOjo(true);
-        VidaNave n = Oleada3Util.Nave();
+        VidaNave n = Oleada3Util.NaveCercana(transform.position);
         float x = n != null && n.isActiveAndEnabled ? n.transform.position.x : 0f;
         RayoTractor.Crear(x, 3.4f, 1f, 4f, zJuego, 0f, 1.5f * vel);
         float fin = Time.time + 5f;
@@ -352,7 +352,7 @@ public class JefeRecolector : MonoBehaviour, IJefe
         {
             if (!embistiendo)
             {
-                VidaNave n = Oleada3Util.Nave();
+                VidaNave n = Oleada3Util.NaveCercana(transform.position);
                 Vector3 meta = PosicionNucleo;
                 if (n != null && n.isActiveAndEnabled)
                     meta = new Vector3(Mathf.Clamp(n.transform.position.x, xMin + 2f, xMax - 2f),
@@ -417,7 +417,7 @@ public class JefeRecolector : MonoBehaviour, IJefe
     {
         embistiendo = true;
         Vector3 inicio = transform.position;
-        VidaNave n = Oleada3Util.Nave();
+        VidaNave n = Oleada3Util.NaveCercana(transform.position);
         Vector3 objetivo = n != null && n.isActiveAndEnabled ? n.transform.position : new Vector3(0f, yMin + 2f, zJuego);
         Vector3 dir = objetivo - inicio; dir.z = 0f;
         if (dir.sqrMagnitude < 0.01f) dir = Vector3.down;

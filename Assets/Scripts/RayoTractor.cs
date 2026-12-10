@@ -105,7 +105,7 @@ public class RayoTractor : MonoBehaviour
         p.x += velocidadX * Time.deltaTime;
         if (seguirNave > 0f)
         {
-            VidaNave n = Oleada3Util.Nave();
+            VidaNave n = Oleada3Util.NaveCercana(transform.position);
             if (n != null && n.isActiveAndEnabled) p.x = Mathf.MoveTowards(p.x, n.transform.position.x, seguirNave * Time.deltaTime);
         }
         if (p.x < xMin + ancho * 0.5f) { p.x = xMin + ancho * 0.5f; velocidadX = Mathf.Abs(velocidadX); }

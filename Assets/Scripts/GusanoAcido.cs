@@ -17,7 +17,7 @@ public class GusanoAcido : MonoBehaviour, IDanyable
     private int vida;
     private bool izquierda, listo, inactivo, cargando;
     private float yMin, yMax, direccionY = 1f;
-    private VidaNave nave;
+    private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
     private Vector3 escalaVisual = Vector3.one;
     private Coroutine golpe;
 
@@ -29,7 +29,7 @@ public class GusanoAcido : MonoBehaviour, IDanyable
         if (visual != null) escalaVisual = visual.localScale;
     }
 
-    private void Start() { nave = FindFirstObjectByType<VidaNave>(); }
+    private void Start() {  }
 
     // Lo llama el gestor: en qué borde se pega y entre qué alturas patrulla
     public void Configurar(bool enIzquierda, float xPared, float yMinimo, float yMaximo)

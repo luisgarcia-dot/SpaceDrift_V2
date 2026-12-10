@@ -21,7 +21,7 @@ public class Escupidor : MonoBehaviour, IDanyable
 
     private int vida;
     private bool inactivo;
-    private VidaNave nave;
+    private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
     private Vector3 escalaVisual;
     private Coroutine rutinaMover, rutinaAtaque, rutinaGolpe;
 
@@ -37,7 +37,7 @@ public class Escupidor : MonoBehaviour, IDanyable
 
     private void Start()
     {
-        nave = FindFirstObjectByType<VidaNave>();
+        
     }
 
     public void MoverA(Vector3 destino, float tiempo)

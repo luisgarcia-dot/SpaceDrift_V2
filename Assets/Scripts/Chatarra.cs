@@ -44,6 +44,8 @@ public class Chatarra : MonoBehaviour
     private void Update()
     {
         float edad = Time.time - nacimiento;
+        VidaNave cercana = VidaNave.MasCercana(transform.position); // la recoge cualquiera de las dos naves
+        nave = cercana != null ? cercana.transform : null;
         transform.Rotate(0f, 0f, giro * Time.deltaTime);
 
         bool naveActiva = nave != null && nave.gameObject.activeInHierarchy;

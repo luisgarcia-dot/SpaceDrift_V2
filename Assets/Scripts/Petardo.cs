@@ -88,8 +88,8 @@ public class Petardo : MonoBehaviour, IDanyable
         Vector3 p = transform.position;
         Estallido.Explosion(p, radio * 2f, new Color(1f, 0.55f, 0.2f));
         Jugosidad.Trauma(0.2f);
-        VidaNave n = Oleada3Util.Nave();
-        if (n != null && n.isActiveAndEnabled && Vector2.Distance(n.transform.position, p) < radio) n.RecibirDanyo(1);
+        foreach (VidaNave n in VidaNave.Activas.ToArray())
+            if (n != null && Vector2.Distance(n.transform.position, p) < radio) n.RecibirDanyo(1);
         Destroy(gameObject);
     }
 

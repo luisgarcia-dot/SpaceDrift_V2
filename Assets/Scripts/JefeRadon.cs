@@ -46,7 +46,7 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
     private Vector3 escalaVisual = Vector3.one, escalaCabeza = Vector3.one, escalaBoca = Vector3.one;
     private SpriteRenderer aura, brilloOjoI, brilloOjoD, avisoLaser, rayoLaser, brilloRayo, avisoMano;
     private TemblorCamara temblor;
-    private VidaNave nave;
+    private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
 
     public string Nombre => "RADÓN, EL MUTANTE";
     public bool Activo { get; private set; }
@@ -95,7 +95,7 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
     {
         xMin = minX; xMax = maxX; yMin = minY; yMax = maxY; zJuego = z;
         temblor = FindFirstObjectByType<TemblorCamara>();
-        nave = FindFirstObjectByType<VidaNave>();
+        
     }
 
     // ---------------- ENTRADA ----------------
