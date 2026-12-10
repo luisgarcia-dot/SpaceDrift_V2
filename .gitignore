@@ -69,3 +69,5 @@ crashlytics-build.properties
 .vscode/
 .idea/
 /Claude outputs/
+
+UserSettings/EditorUserSettings.asset
