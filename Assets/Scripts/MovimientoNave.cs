@@ -26,6 +26,7 @@ public class ShipMovement : MonoBehaviour
     [SerializeField] private float spriteAngleOffset = -90f;
 
     private Rigidbody rb;
+    private VidaNave vida;
     private Vector2 input;
     private float rotationVelocity;
 
@@ -35,6 +36,7 @@ public class ShipMovement : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        vida = GetComponent<VidaNave>();
         rb.useGravity = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
 
@@ -90,6 +92,14 @@ public class ShipMovement : MonoBehaviour
         Vector3 pos = rb.position;
         Vector3 vel = rb.linearVelocity;
 
+        // En 2 jugadores la cámara está más lejos: los límites salen de lo que se ve
+        float minX = this.minX, maxX = this.maxX, minY = this.minY, maxY = this.maxY;
+        if (ModoJuego.DosJugadores)
+        {
+            Oleada3Util.Limites(pos.z, out minX, out maxX, out minY, out maxY);
+            minX += 0.7f; maxX -= 0.7f; minY += 0.6f; maxY -= 1.3f;
+        }
+
         if (pos.x < minX) { pos.x = minX; if (vel.x < 0f) vel.x = 0f; }
         else if (pos.x > maxX) { pos.x = maxX; if (vel.x > 0f) vel.x = 0f; }
 
@@ -131,6 +141,10 @@ public class ShipMovement : MonoBehaviour
 
     private Vector2 ReadInput()
     {
+        // Modo 2 jugadores: la nave caída no se mueve; la nave 1 va con WASD y la nave 2 con las flechas
+        if (vida != null && vida.Derribada) return Vector2.zero;
+        if (vida != null && vida.Secundaria) return ModoJuego.DireccionFlechas();
+        if (ModoJuego.DosJugadores) return ModoJuego.DireccionWASD();
         if (Keyboard.current == null)
         {
             return Vector2.zero;

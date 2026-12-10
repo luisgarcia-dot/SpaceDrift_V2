@@ -111,7 +111,8 @@ public class HabilidadNave : MonoBehaviour
 
         if (!Activa)
         {
-            if (Lista && !interrumpido && Time.timeScale > 0f && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            // E (en 2 jugadores también el clic derecho de la nave 2)
+            if (Lista && !interrumpido && Time.timeScale > 0f && ModoJuego.HabilidadPulsada())
                 Activar();
             return;
         }

@@ -47,7 +47,7 @@ public class AntiCampeo : MonoBehaviour
         GestorPartida g = GestorPartida.Instancia;
         if (g == null || !g.EnCombate || Pausado) return false;
         if (PresentadorEnemigos.Activo || TiendaMercader.Abierta || Time.timeScale < 0.5f) return false;
-        RadiacionNave r = GetComponent<RadiacionNave>();
+        RadiacionNave r = VidaNave.Buscar() != null ? VidaNave.Buscar().GetComponent<RadiacionNave>() : null;
         return r == null || !r.Activa; // en el planeta tóxico se encarga la radiación
     }
 

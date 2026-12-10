@@ -154,7 +154,7 @@ public class TransicionAnomalia : MonoBehaviour
     private void LanzarBotiquin()
     {
         if (prefabBotiquin == null) return;
-        VidaNave nave = FindFirstObjectByType<VidaNave>();
+        VidaNave nave = VidaNave.Buscar();
         Vector3 pos = nave != null ? nave.transform.position + Vector3.up * 3.5f : new Vector3(0f, 4f, 0f);
         Instantiate(prefabBotiquin, pos, Quaternion.identity);
     }

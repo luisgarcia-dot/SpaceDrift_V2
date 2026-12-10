@@ -32,7 +32,7 @@ public class GeneradorAsteroidesPrueba : MonoBehaviour
     private void Start()
     {
         // Los asteroides aparecen a la misma profundidad que la nave
-        VidaNave nave = FindFirstObjectByType<VidaNave>();
+        VidaNave nave = VidaNave.Buscar();
         zJuego = nave != null ? nave.transform.position.z : transform.position.z;
 
         siguiente = Time.time + esperaInicial;
