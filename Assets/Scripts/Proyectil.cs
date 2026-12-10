@@ -61,6 +61,7 @@ public class Proyectil : MonoBehaviour
     {
         // No golpear a la propia nave (ni a sus hijos) ni a otros proyectiles
         if (propietario != null && other.transform.IsChildOf(propietario)) return;
+        if (other.GetComponentInParent<VidaNave>() != null) return; // la otra nave (2 jugadores): sin fuego amigo
         if (other.GetComponentInParent<Proyectil>() != null) return;
 
         if (other.GetComponentInParent<PremioVida>() != null) return; // las balas atraviesan los premios
@@ -70,6 +71,24 @@ public class Proyectil : MonoBehaviour
         if (objetivo != null)
         {
             if (golpeados.Contains(objetivo)) return; // ya le dio (un objeto puede tener varios colliders)
+
+            // Modo 2 jugadores: contra una coraza la bala rebota (hace falta el rayo de unión)
+            // y el escudo cruzado de los jefes solo cae con disparos de las dos naves desde lados opuestos
+            Component comp = objetivo as Component;
+            if (ModoJuego.DosJugadores && comp != null)
+            {
+                Coraza coraza = comp.GetComponent<Coraza>();
+                if (coraza != null && coraza.Activa) { coraza.Rebote(transform.position); Destroy(gameObject); return; }
+                EscudoCruzado escudo = comp.GetComponentInParent<EscudoCruzado>();
+                if (escudo != null && escudo.Activo)
+                {
+                    VidaNave duenya = propietario != null ? propietario.GetComponent<VidaNave>() : null;
+                    Color color = duenya != null && duenya.Secundaria ? GestorDosJugadores.Naranja : GestorDosJugadores.Azul;
+                    escudo.Impacto(propietario, velocidad, transform.position, color);
+                    Destroy(gameObject);
+                    return;
+                }
+            }
             golpeados.Add(objetivo);
             if (golpeados.Count == 1) { EstadisticasPartida.Aciertos++; EventosJuego.Acierto(); }
             objetivo.RecibirDanyo(DanyoFinal());
