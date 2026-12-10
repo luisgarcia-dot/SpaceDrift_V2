@@ -61,3 +61,11 @@ sysinfo.txt
 # Crashlytics generated file
 crashlytics-build.properties
 
+
+# ---- SpaceDrift: archivos personales de cada uno (no se suben) ----
+/[Uu]ser[Ss]ettings/
+.DS_Store
+*.slnx
+.vscode/
+.idea/
+/Claude outputs/
