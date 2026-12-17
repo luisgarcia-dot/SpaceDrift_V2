@@ -7,6 +7,7 @@ using UnityEngine;
 //   LLUVIA DE BABAS → echa la cabeza atrás e hincha la cara; sombras amarillas marcan las columnas donde caerán
 //   MIRADA LÁSER    → los ojos brillan en rojo y una línea marca la altura del láser horizontal
 //   MANOTAZO        → una franja roja parpadea en el lado donde va a golpear; deja gas tóxico abajo
+//   DEVORADOR       → el suelo se agrieta bajo la nave y su boca sale de abajo a morderla (hay que apartarse)
 //   NÚCLEO EXPUESTO → (fase 3) abre la boca y enseña su núcleo: recibe el DOBLE de daño
 // Fases por vida: 1 (100–66 %) · 2 (66–33 %, más rápido + manotazo) · 3 (33–0 %, furia + núcleo)
 [RequireComponent(typeof(Rigidbody))]
@@ -46,6 +47,12 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
     private Vector3 escalaVisual = Vector3.one, escalaCabeza = Vector3.one, escalaBoca = Vector3.one;
     private SpriteRenderer aura, brilloOjoI, brilloOjoD, avisoLaser, rayoLaser, brilloRayo, avisoMano;
     private TemblorCamara temblor;
+
+    // Devorador: la boca del gusano que sale del suelo
+    private Transform devorador, mandibulaSup, mandibulaInf;
+    private SpriteRenderer avisoSuelo, avisoColumna;
+    private Collider colDevorador;
+    private int mordiscos;
     private VidaNave nave => VidaNave.MasCercana(transform.position); // en 2 jugadores, la más cercana
 
     public string Nombre => "RADÓN, EL MUTANTE";
@@ -136,21 +143,25 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
             float aviso = avisoPorFase[Fase - 1];
             if (Fase == 1)
             {
-                if (paso % 2 == 0) yield return LluviaBabas(1, aviso);
-                else yield return MiradaLaser(1, aviso);
+                int k = paso % 3;
+                if (k == 0) yield return LluviaBabas(1, aviso);
+                else if (k == 1) yield return MiradaLaser(1, aviso);
+                else yield return Devorador(aviso, 1);
             }
             else if (Fase == 2)
             {
-                int k = paso % 3;
+                int k = paso % 4;
                 if (k == 0) yield return LluviaBabas(2, aviso);
-                else if (k == 1) yield return MiradaLaser(2, aviso);
+                else if (k == 1) yield return Devorador(aviso, 1);
+                else if (k == 2) yield return MiradaLaser(2, aviso);
                 else yield return Manotazo(aviso);
             }
             else
             {
-                int k = paso % 4;
+                int k = paso % 5;
                 if (k == 0) yield return Furia(aviso);
                 else if (k == 2) yield return Manotazo(aviso);
+                else if (k == 3) yield return Devorador(aviso * 0.85f, 2);
                 else yield return NucleoExpuesto();
             }
             paso++;
@@ -285,6 +296,175 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
         mano.gameObject.SetActive(false);
     }
 
+    // ---------------- DEVORADOR: la boca sale del suelo ----------------
+
+    // El suelo se agrieta debajo de la nave (la sigue durante el aviso y luego se queda quieto)
+    // y la boca del gusano sale de abajo mordiendo. 'veces' = mordiscos seguidos (fase 3: dos).
+    private IEnumerator Devorador(float aviso, int veces)
+    {
+        PrepararDevorador();
+        for (int v = 0; v < veces && !Muerto; v++)
+        {
+            float x = nave != null && nave.isActiveAndEnabled ? nave.transform.position.x : 0f;
+            float duracionAviso = Mathf.Max(0.9f, aviso * 1.1f);
+            float ancho = 2.6f, alto = (yMax - yMin) * 0.62f;
+            if (temblor != null) temblor.Temblar(duracionAviso + 0.3f, 0.12f, true);
+
+            avisoSuelo.gameObject.SetActive(true);
+            avisoColumna.gameObject.SetActive(true);
+            float siguienteChispa = 0f;
+            for (float t = 0f; t < duracionAviso; t += Time.deltaTime)
+            {
+                if (Muerto) break;
+                float k = t / duracionAviso;
+                // Sigue a la nave durante los primeros 2/3 del aviso, luego se queda fijo
+                if (k < 0.66f && nave != null && nave.isActiveAndEnabled)
+                    x = Mathf.MoveTowards(x, nave.transform.position.x, 6f * Time.deltaTime);
+                x = Mathf.Clamp(x, xMin + 1.4f, xMax - 1.4f);
+                float pulso = 0.5f + 0.5f * Mathf.Sin(t * Mathf.Lerp(8f, 30f, k));
+                avisoSuelo.transform.position = new Vector3(x, yMin + 0.35f, zJuego + 0.4f);
+                avisoSuelo.transform.localScale = new Vector3(ancho * (0.6f + 0.5f * k), 0.7f + 0.2f * pulso, 1f);
+                avisoSuelo.color = new Color(0.75f, 1f, 0.3f, 0.35f + 0.45f * pulso * k);
+                avisoColumna.transform.position = new Vector3(x, yMin + alto * 0.5f, zJuego + 0.5f);
+                avisoColumna.transform.localScale = new Vector3(ancho * 0.85f, alto, 1f);
+                avisoColumna.color = new Color(0.75f, 1f, 0.3f, k > 0.5f ? (Mathf.FloorToInt(t / 0.08f) % 2 == 0 ? 0.22f : 0.08f) : 0f);
+                if (t >= siguienteChispa)
+                {
+                    siguienteChispa = t + Mathf.Lerp(0.25f, 0.06f, k);
+                    Estallido.Chispas(new Vector3(x + UnityEngine.Random.Range(-1f, 1f), yMin + 0.3f, zJuego), new Color(0.75f, 1f, 0.3f), 3, 0.5f);
+                }
+                yield return null;
+            }
+            avisoSuelo.gameObject.SetActive(false);
+            avisoColumna.gameObject.SetActive(false);
+            if (Muerto) break;
+
+            // ¡Sale! (rápido, con la boca abierta)
+            Vector3 abajo = new Vector3(x, yMin - 7f, zJuego);
+            Vector3 arriba = new Vector3(x, yMin + alto - 1.2f, zJuego);
+            devorador.gameObject.SetActive(true);
+            colDevorador.enabled = true;
+            Estallido.Explosion(new Vector3(x, yMin + 0.3f, zJuego), 3f, new Color(0.75f, 1f, 0.3f));
+            if (temblor != null) temblor.Temblar(0.5f, 0.5f, false);
+            Jugosidad.Trauma(0.4f);
+            for (float t = 0f; t < 0.32f; t += Time.deltaTime)
+            {
+                float e = 1f - Mathf.Pow(1f - t / 0.32f, 3f);
+                devorador.position = Vector3.LerpUnclamped(abajo, arriba, e);
+                Mandibulas(1f);
+                yield return null;
+            }
+            devorador.position = arriba;
+
+            // Muerde tres veces
+            for (float t = 0f; t < 0.75f; t += Time.deltaTime)
+            {
+                float abrir = Mathf.Abs(Mathf.Sin(t / 0.75f * Mathf.PI * 3f));
+                Mandibulas(abrir);
+                devorador.position = arriba + new Vector3(Mathf.Sin(t * 40f) * 0.06f, -0.15f * (1f - abrir), 0f);
+                yield return null;
+            }
+            Mandibulas(0f);
+            ZonaToxica.Crear(new Vector3(x, yMin + 0.8f, zJuego), 1.2f, 2.5f);
+
+            // Se vuelve a hundir
+            colDevorador.enabled = false;
+            for (float t = 0f; t < 0.55f; t += Time.deltaTime)
+            {
+                devorador.position = Vector3.Lerp(arriba, abajo, Mathf.SmoothStep(0f, 1f, t / 0.55f));
+                yield return null;
+            }
+            devorador.gameObject.SetActive(false);
+            mordiscos++;
+            if (v < veces - 1) yield return new WaitForSeconds(0.3f);
+        }
+    }
+
+    // Abre (1) o cierra (0) las mandíbulas de la boca que sale del suelo
+    private void Mandibulas(float abrir)
+    {
+        if (mandibulaSup == null) return;
+        mandibulaSup.localPosition = new Vector3(0f, 0.25f + 0.75f * abrir, -0.6f);
+        mandibulaInf.localPosition = new Vector3(0f, -0.25f - 0.75f * abrir, -0.6f);
+    }
+
+    // Se crea la primera vez: un tronco de gusano (copia de los segmentos de su cuerpo) con una boca llena de dientes
+    private void PrepararDevorador()
+    {
+        if (devorador != null) return;
+        GameObject raiz = new GameObject("Devorador");
+        devorador = raiz.transform;
+        Color verde = new Color(0.55f, 0.85f, 0.3f, 1f);
+
+        // Tronco: segmentos del cuerpo del jefe (o esferas verdes si no tiene)
+        CuerpoGusano cuerpo = visual != null ? visual.GetComponentInChildren<CuerpoGusano>(true) : null;
+        Transform molde = cuerpo != null && cuerpo.transform.childCount > 0 ? cuerpo.transform.GetChild(0) : null;
+        for (int i = 0; i < 6; i++)
+        {
+            GameObject seg;
+            if (molde != null) seg = Instantiate(molde.gameObject, devorador);
+            else
+            {
+                seg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(seg.GetComponent<Collider>());
+                seg.transform.SetParent(devorador, false);
+                seg.GetComponent<Renderer>().material.color = verde;
+            }
+            seg.name = "Tronco" + i;
+            float tam = Mathf.Lerp(2.4f, 2.0f, i / 5f);
+            seg.transform.localPosition = new Vector3(0f, -1.2f - i * 1.5f, 0.6f);
+            seg.transform.localRotation = Quaternion.identity;
+            seg.transform.localScale = new Vector3(tam, tam * 0.85f, tam);
+        }
+
+        // Boca: garganta oscura, labio ácido y dos mandíbulas con dientes
+        Sprite circulo = SpritesRuntime.CirculoSolido(), rect = SpritesRuntime.Rectangulo();
+        SpriteRenderer labio = SpritesRuntime.Hijo(devorador, "Labio", circulo, verde, 3.1f, 40, -0.4f);
+        labio.transform.localScale = new Vector3(3.1f, 2.6f, 1f);
+        SpriteRenderer garganta = SpritesRuntime.Hijo(devorador, "Garganta", circulo, new Color(0.12f, 0.02f, 0.08f, 1f), 2.5f, 41, -0.5f);
+        garganta.transform.localScale = new Vector3(2.5f, 2.0f, 1f);
+        SpriteRenderer fondo = SpritesRuntime.Hijo(devorador, "Fondo", SpritesRuntime.CirculoSuave(), new Color(1f, 0.25f, 0.3f, 0.5f), 1.2f, 42, -0.55f);
+        fondo.transform.localScale = new Vector3(1.2f, 0.9f, 1f);
+        mandibulaSup = Mandibula("MandibulaSup", rect, verde, true);
+        mandibulaInf = Mandibula("MandibulaInf", rect, verde, false);
+        Mandibulas(1f);
+
+        // Hace daño al tocarla (la boca y el tronco)
+        BoxCollider col = raiz.AddComponent<BoxCollider>();
+        col.isTrigger = true;
+        col.center = new Vector3(0f, -3f, 0f);
+        col.size = new Vector3(2.4f, 8.5f, 3f);
+        colDevorador = col;
+        col.enabled = false;
+        Rigidbody rb = raiz.AddComponent<Rigidbody>();
+        rb.isKinematic = true; rb.useGravity = false;
+        raiz.AddComponent<DanoContacto>();
+        raiz.AddComponent<IgnorarBalas>();
+        raiz.SetActive(false);
+
+        avisoSuelo = Suelto("AvisoSuelo", SpritesRuntime.CirculoSuave(), new Color(0.75f, 1f, 0.3f, 0.5f), 27);
+        avisoColumna = Suelto("AvisoColumna", rect, new Color(0.75f, 1f, 0.3f, 0.15f), 26);
+    }
+
+    // Mandíbula: una franja verde con una fila de dientes blancos (hacia abajo la de arriba, hacia arriba la de abajo)
+    private Transform Mandibula(string nombre, Sprite rect, Color verde, bool arriba)
+    {
+        Transform m = new GameObject(nombre).transform;
+        m.SetParent(devorador, false);
+        SpriteRenderer encia = SpritesRuntime.Hijo(m, "Encia", rect, verde * 0.8f, 1f, 43, 0f);
+        encia.transform.localScale = new Vector3(2.6f, 0.45f, 1f);
+        encia.transform.localPosition = new Vector3(0f, arriba ? 0.3f : -0.3f, 0f);
+        for (int i = 0; i < 6; i++)
+        {
+            SpriteRenderer diente = SpritesRuntime.Hijo(m, "Diente", rect, new Color(0.95f, 0.97f, 0.85f), 1f, 44, -0.01f);
+            diente.transform.localScale = new Vector3(0.22f, 0.5f, 1f);
+            diente.transform.localPosition = new Vector3(-1.05f + i * 0.42f, arriba ? -0.05f : 0.05f, 0f);
+            diente.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            diente.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
+        }
+        return m;
+    }
+
     // Fase 3: babas y láser a la vez
     private IEnumerator Furia(float aviso)
     {
@@ -335,6 +515,9 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
 
     private IEnumerator Muerte()
     {
+        if (devorador != null) devorador.gameObject.SetActive(false);
+        if (avisoSuelo != null) avisoSuelo.gameObject.SetActive(false);
+        if (avisoColumna != null) avisoColumna.gameObject.SetActive(false);
         if (temblor != null) temblor.Temblar(2.4f, 0.4f, false);
         for (float t = 0f; t < 2.2f; t += 0.15f)
         {
@@ -387,5 +570,8 @@ public class JefeRadon : MonoBehaviour, IDanyable, IJefe
         if (avisoLaser != null) Destroy(avisoLaser.gameObject);
         if (rayoLaser != null) Destroy(rayoLaser.gameObject);
         if (avisoMano != null) Destroy(avisoMano.gameObject);
+        if (devorador != null) Destroy(devorador.gameObject);
+        if (avisoSuelo != null) Destroy(avisoSuelo.gameObject);
+        if (avisoColumna != null) Destroy(avisoColumna.gameObject);
     }
 }

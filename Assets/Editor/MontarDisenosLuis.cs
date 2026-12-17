@@ -211,31 +211,70 @@ public static class MontarDisenosLuis
             JefeRadon jefe = raizGO.GetComponent<JefeRadon>();
             Transform visual = raizGO.transform.Find("Visual");
             if (jefe == null || visual == null) return "Jefe Radón: estructura inesperada";
-            if (visual.Find(Contenedor) != null) return "Jefe Radón: ya estaba montado ✔";
 
-            // Tamaño: todo el cuerpo provisional menos el núcleo
-            List<Renderer> viejos = visual.GetComponentsInChildren<Renderer>(true).Where(r => r.gameObject.name != "Nucleo").ToList();
-            Bounds objetivo = BoundsEn(visual, viejos);
+            // Si ya estaba montado se vuelve a montar (Luis puede haber actualizado su jefe)
+            Transform viejoCont = visual.Find(Contenedor);
+            List<Renderer> viejos = visual.GetComponentsInChildren<Renderer>(true)
+                .Where(r => r.gameObject.name != "Nucleo" && (viejoCont == null || !r.transform.IsChildOf(viejoCont))).ToList();
+            Bounds objetivo = viejos.Count > 0 ? BoundsEn(visual, viejos) : BoundsColisiones(visual, raizGO);
+            if (viejoCont != null) Object.DestroyImmediate(viejoCont.gameObject);
 
+            // Materiales de Luis más tranquilos: su gelatina ácida se movía tanto que parecía un fallo
+            Material cabezaM = CopiaAcido("Assets/Shaders/Jefe acido.mat", "Assets/Materiales/Radon_Cabeza.mat", 1f, 0.015f, 0.9f);
+            Material cuerpoM = CopiaAcido("Assets/Shaders/Jefe acido.mat", "Assets/Materiales/Radon_Cuerpo.mat", 0.75f, 0.02f, 0.95f);
+            Material anilloM = CopiaAcido("Assets/Shaders/Jefe acido.mat", "Assets/Materiales/Radon_Anillo.mat", 0.4f, 0f, 1f);
+            Material manoM = CopiaAcido(MaterialMano, "Assets/Materiales/Radon_Mano.mat", 1f, 0.015f, 0.9f);
+
+            // 1) La cabeza: el Alien_Jefe de Luis
             Transform cont = new GameObject(Contenedor).transform;
             cont.SetParent(visual, false);
-            GameObject modelo = Poner(prefab, cont, GiroJefe, objetivo, 1.1f, raizGO.transform);
+            GameObject modelo = Poner(prefab, cont, GiroJefe, objetivo, 1.05f, raizGO.transform);
+            if (cabezaM != null)
+                foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r is ParticleSystemRenderer) continue;
+                    Material[] mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                        mats[i] = mats[i] != null && mats[i].name.ToLowerInvariant().Contains("mano") && manoM != null ? manoM : cabezaM;
+                    r.sharedMaterials = mats;
+                }
 
-            // Sus animaciones (mano) con su controlador
+            // Sus animaciones (si el prefab de Luis no trae su propio Animator)
             RuntimeAnimatorController ctrl = Cargar<RuntimeAnimatorController>(ControladorJefe);
-            if (ctrl != null)
+            Animator an = modelo.GetComponentInChildren<Animator>(true);
+            if (an == null && ctrl != null) { an = modelo.AddComponent<Animator>(); an.runtimeAnimatorController = ctrl; }
+            if (an != null && an.runtimeAnimatorController != null && modelo.GetComponent<AnimacionesJefe>() == null && an.gameObject == modelo)
+                modelo.AddComponent<AnimacionesJefe>();
+
+            // 2) El cuerpo de gusano: segmentos que salen de debajo de la cabeza y se hunden en el planeta
+            Bounds cab = BoundsEn(cont, Solidos(modelo));
+            float ancho = Mathf.Max(cab.size.x, cab.size.y);
+            Transform cuerpo = new GameObject("CuerpoGusano").transform;
+            cuerpo.SetParent(cont, false);
+            cuerpo.localPosition = new Vector3(cab.center.x, cab.min.y + ancho * 0.15f, cab.center.z + ancho * 0.1f);
+            Mesh esfera = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+            const int n = 9;
+            Transform[] segs = new Transform[n];
+            for (int i = 0; i < n; i++)
             {
-                Animator an = modelo.GetComponent<Animator>();
-                if (an == null) an = modelo.AddComponent<Animator>();
-                an.runtimeAnimatorController = ctrl;
-                if (modelo.GetComponent<AnimacionesJefe>() == null) modelo.AddComponent<AnimacionesJefe>();
+                float tam = ancho * Mathf.Lerp(0.62f, 0.3f, i / (n - 1f));
+                GameObject seg = new GameObject("Segmento" + (i + 1));
+                seg.transform.SetParent(cuerpo, false);
+                seg.transform.localScale = new Vector3(tam, tam * 0.8f, tam);
+                seg.AddComponent<MeshFilter>().sharedMesh = esfera;
+                seg.AddComponent<MeshRenderer>().sharedMaterial = cuerpoM;
+                // Anillo oscuro entre segmentos: le da aspecto de gusano
+                GameObject anillo = new GameObject("Anillo");
+                anillo.transform.SetParent(seg.transform, false);
+                anillo.transform.localPosition = new Vector3(0f, 0.42f, 0f);
+                anillo.transform.localScale = new Vector3(1.08f, 0.22f, 1.08f);
+                anillo.AddComponent<MeshFilter>().sharedMesh = esfera;
+                anillo.AddComponent<MeshRenderer>().sharedMaterial = anilloM;
+                segs[i] = seg.transform;
             }
+            cuerpo.gameObject.AddComponent<CuerpoGusano>().Configurar(segs, ancho * 0.42f);
 
-            // La boca de Luis se abre en la fase del núcleo (si su modelo tiene una pieza "Boca")
-            Transform bocaLuis = modelo.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "Boca");
-            if (bocaLuis != null) Asignar(jefe, "boca", bocaLuis);
-
-            // Fuera las piezas provisionales; las que usa el script (cabeza, ojos, núcleo) se quedan sin malla
+            // Fuera las piezas provisionales; las que usa el script (cabeza, ojos, boca, núcleo) se quedan sin malla
             foreach (Renderer r in viejos.ToList())
             {
                 if (r == null) continue;
@@ -247,21 +286,35 @@ public static class MontarDisenosLuis
                     if (mf != null) Object.DestroyImmediate(mf);
                 }
                 else if (go.transform.childCount == 0 || go.GetComponentsInChildren<Transform>(true).All(t => !PiezasConservar.Contains(t.name)))
-                {
                     Object.DestroyImmediate(go);
-                }
             }
 
-            // La mano que golpea (es la que hace daño): con el material ácido de Luis
-            Material acido = Cargar<Material>(MaterialMano);
+            // La mano que golpea (la que hace daño): con el material ácido de Luis
             Transform mano = raizGO.transform.Find("Mano");
-            if (mano != null && acido != null)
-                foreach (Renderer r in mano.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = acido;
+            if (mano != null && manoM != null)
+                foreach (Renderer r in mano.GetComponentsInChildren<Renderer>(true)) r.sharedMaterial = manoM;
 
             PrefabUtility.SaveAsPrefabAsset(raizGO, ruta);
-            return "Jefe Radón: Alien_Jefe con su material ácido y animaciones ✔";
+            return "Jefe Radón: gusano gigante con la cabeza de Luis (Alien_Jefe) y su material ácido ✔";
         }
         finally { PrefabUtility.UnloadPrefabContents(raizGO); }
+    }
+
+    // Copia de un material ácido de Luis con la gelatina más suave y menos transparencia (se veía "glitcheado")
+    private static Material CopiaAcido(string origen, string destino, float brillo, float gelatina, float opacidad)
+    {
+        Material o = Cargar<Material>(origen);
+        if (o == null) return null;
+        Material m = Cargar<Material>(destino);
+        if (m == null) { m = new Material(o); AssetDatabase.CreateAsset(m, destino); }
+        else { m.shader = o.shader; m.CopyPropertiesFromMaterial(o); }
+        if (m.HasProperty("_Color")) { Color c = o.GetColor("_Color"); m.SetColor("_Color", new Color(c.r * brillo, c.g * brillo, c.b * brillo, c.a)); }
+        if (m.HasProperty("_JellyAmplitude")) m.SetFloat("_JellyAmplitude", gelatina);
+        if (m.HasProperty("_JellySpeed")) m.SetFloat("_JellySpeed", Mathf.Min(m.GetFloat("_JellySpeed"), 3f));
+        if (m.HasProperty("_GreenAlpha")) m.SetFloat("_GreenAlpha", opacidad);
+        if (m.HasProperty("_OutlineWidth")) m.SetFloat("_OutlineWidth", 0.012f);
+        EditorUtility.SetDirty(m);
+        return m;
     }
 
     // ======================= PREMIO DE VIDA =======================
@@ -352,6 +405,29 @@ public static class MontarDisenosLuis
         desfase.z = 0f;
         t.position += espacio.TransformVector(desfase);
         return inst;
+    }
+
+    // Tamaño a partir de las colisiones del objeto raíz (esferas y cajas), sin depender de la física
+    private static Bounds BoundsColisiones(Transform espacio, GameObject raiz)
+    {
+        bool hay = false;
+        Bounds total = new Bounds();
+        System.Action<Vector3> meter = p =>
+        {
+            Vector3 l = espacio.InverseTransformPoint(p);
+            if (!hay) { total = new Bounds(l, Vector3.zero); hay = true; } else total.Encapsulate(l);
+        };
+        foreach (SphereCollider s in raiz.GetComponents<SphereCollider>())
+        {
+            Vector3 c = s.transform.TransformPoint(s.center);
+            float r = s.radius * Mathf.Max(s.transform.lossyScale.x, s.transform.lossyScale.y);
+            meter(c + new Vector3(-r, -r, 0f)); meter(c + new Vector3(r, r, 0f));
+        }
+        foreach (BoxCollider b in raiz.GetComponents<BoxCollider>())
+        {
+            meter(b.transform.TransformPoint(b.center - b.size * 0.5f)); meter(b.transform.TransformPoint(b.center + b.size * 0.5f));
+        }
+        return hay ? total : new Bounds(Vector3.zero, new Vector3(6f, 6f, 3f));
     }
 
     private static List<Renderer> Solidos(GameObject go) =>
