@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Pantalla de resultados al acabar el juego: tiempo, vidas, precisión, puntos y un rango (S, A, B, C).
-// El botón "Volver a jugar" reinicia la partida desde la oleada 1 sin recargar la escena.
+// El botón "Volver a jugar" reinicia la partida desde la oleada 1 sin recargar la escena,
+// y "Menú principal" (se crea solo, copiando el otro botón) vuelve a la pantalla de inicio.
 public class PantallaFinal : MonoBehaviour
 {
     [SerializeField] private CanvasGroup grupo;
@@ -18,7 +19,40 @@ public class PantallaFinal : MonoBehaviour
     private void Awake()
     {
         Ocultar();
-        if (botonRepetir != null) botonRepetir.onClick.AddListener(Repetir);
+        if (botonRepetir != null)
+        {
+            botonRepetir.onClick.AddListener(Repetir);
+            CrearBotonMenu();
+        }
+    }
+
+    // Copia del botón "Volver a jugar" al lado, con el texto MENÚ PRINCIPAL
+    private void CrearBotonMenu()
+    {
+        RectTransform rtRepetir = botonRepetir.GetComponent<RectTransform>();
+        GameObject go = Instantiate(botonRepetir.gameObject, botonRepetir.transform.parent);
+        go.name = "BotonMenuPrincipal";
+        Button b = go.GetComponent<Button>();
+        b.onClick = new Button.ButtonClickedEvent();
+        b.onClick.AddListener(MenuPrincipal);
+        TMP_Text t = go.GetComponentInChildren<TMP_Text>(true);
+        if (t != null) t.text = "MENÚ PRINCIPAL";
+        Image im = go.GetComponent<Image>();
+        if (im != null) im.color = new Color(0.88f, 0.2f, 0.15f, im.color.a);
+
+        // Los dos botones, uno al lado del otro
+        float separacion = rtRepetir.rect.width * 0.5f + 20f;
+        Vector2 pos = rtRepetir.anchoredPosition;
+        rtRepetir.anchoredPosition = pos + Vector2.left * separacion;
+        go.GetComponent<RectTransform>().anchoredPosition = pos + Vector2.right * separacion;
+        if (botonRepetir.GetComponent<BotonVivo>() == null) botonRepetir.gameObject.AddComponent<BotonVivo>();
+        if (go.GetComponent<BotonVivo>() == null) go.AddComponent<BotonVivo>();
+    }
+
+    private void MenuPrincipal()
+    {
+        if (grupo != null) grupo.interactable = false;
+        Fundido.CargarEscena("PantallaInicio");
     }
 
     public void Ocultar()
