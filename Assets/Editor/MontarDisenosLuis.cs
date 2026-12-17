@@ -67,7 +67,7 @@ public static class MontarDisenosLuis
 
         string resumen = string.Join("\n· ", hecho.Where(h => !string.IsNullOrEmpty(h)));
         Debug.Log("SpaceDrift: diseños de Luis\n· " + resumen);
-        EditorUtility.DisplayDialog("SpaceDrift · Diseños de Luis", "· " + resumen + "\n\nPruébalo con SpaceDrift → Jugar solo la partida.", "Vale");
+        EditorUtility.DisplayDialog("SpaceDrift · Diseños de Luis", "· " + resumen + "\n\nPruébalo con SpaceDrift → Jugar desde → Oleada 1.", "Vale");
     }
 
     // ======================= NAVE =======================

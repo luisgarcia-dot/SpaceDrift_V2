@@ -114,6 +114,21 @@ public class VidaNave : MonoBehaviour, IDanyable
         }
     }
 
+    // Vuelve a buscar las piezas que parpadean (p. ej. después de cambiar el modelo de la nave 2)
+    public void RecogerRenderers()
+    {
+        List<Renderer> lista = new List<Renderer>();
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null) continue;
+            Transform t = r.transform;
+            bool fuera = false;
+            while (t != null && t != transform) { if (t.name == "PuntoImpacto" || t.name == "MarcaJugador" || t.name == "HaloNave") { fuera = true; break; } t = t.parent; }
+            if (!fuera) lista.Add(r);
+        }
+        renderersParpadeo = lista.ToArray();
+    }
+
     private void OnEnable() { if (!Activas.Contains(this)) Activas.Add(this); }
     private void OnDisable() { Activas.Remove(this); }
     private void OnDestroy() { if (Principal == this) Principal = null; }
