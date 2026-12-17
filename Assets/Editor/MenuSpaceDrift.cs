@@ -136,6 +136,55 @@ public static class MenuSpaceDrift
         return n;
     }
 
+    // ----- Pantalla de derrota, pantalla final y vuelta al menú -----
+
+    // La pantalla de derrota y el botón MENÚ PRINCIPAL se crean solos al jugar;
+    // esto comprueba (y arregla si hace falta) lo que necesitan para funcionar.
+    [MenuItem("SpaceDrift/Montar derrota, pantalla final y vuelta al menú", false, 41)]
+    public static void MontarFinalYDerrota()
+    {
+        if (EditorApplication.isPlaying) { EditorUtility.DisplayDialog("SpaceDrift", "Para de jugar antes de montar.", "Vale"); return; }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        string antes = SceneManager.GetActiveScene().path;
+        List<string> hecho = new List<string>();
+
+        // 1) El menú de inicio tiene que estar en Build Settings para poder volver a él
+        List<EditorBuildSettingsScene> lista = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+        bool hayMenu = false;
+        foreach (EditorBuildSettingsScene e in lista) if (e.path == Menu) { hayMenu = true; e.enabled = true; }
+        if (!hayMenu) lista.Insert(0, new EditorBuildSettingsScene(Menu, true));
+        EditorBuildSettings.scenes = lista.ToArray();
+        hecho.Add("Menú de inicio en Build Settings ✔");
+
+        // 2) En la partida: GestorPartida (crea la pantalla de derrota) y PantallaFinal con su botón
+        Scene partida = EditorSceneManager.OpenScene(Partida, OpenSceneMode.Single);
+        GestorPartida gp = Object.FindAnyObjectByType<GestorPartida>();
+        hecho.Add(gp != null ? "Pantalla de derrota: la crea el GestorPartida al jugar ✔" : "¡FALTA el GestorPartida en la partida!");
+
+        PantallaFinal pf = Object.FindAnyObjectByType<PantallaFinal>(FindObjectsInactive.Include);
+        if (pf == null) hecho.Add("¡FALTA la PantallaFinal en la partida!");
+        else
+        {
+            SerializedObject so = new SerializedObject(pf);
+            SerializedProperty boton = so.FindProperty("botonRepetir");
+            SerializedProperty gestor = so.FindProperty("partida");
+            if (gestor != null && gestor.objectReferenceValue == null && gp != null) { gestor.objectReferenceValue = gp; so.ApplyModifiedPropertiesWithoutUndo(); EditorSceneManager.MarkSceneDirty(partida); }
+            if (boton != null && boton.objectReferenceValue == null)
+            {
+                Button b = pf.GetComponentInChildren<Button>(true);
+                if (b != null) { boton.objectReferenceValue = b; so.ApplyModifiedPropertiesWithoutUndo(); EditorSceneManager.MarkSceneDirty(partida); }
+            }
+            bool ok = boton != null && boton.objectReferenceValue != null;
+            hecho.Add(ok ? "Pantalla final: VOLVER A JUGAR + MENÚ PRINCIPAL ✔" : "¡La pantalla final no tiene botón 'Volver a jugar'!");
+        }
+        EditorSceneManager.SaveScene(partida);
+
+        if (!string.IsNullOrEmpty(antes)) EditorSceneManager.OpenScene(antes, OpenSceneMode.Single);
+        string resumen = string.Join("\n· ", hecho);
+        Debug.Log("SpaceDrift: derrota y final\n· " + resumen);
+        EditorUtility.DisplayDialog("SpaceDrift", "· " + resumen + "\n\nPara verlas: SpaceDrift → Jugar solo la partida y luego SpaceDrift → Probar.", "Vale");
+    }
+
     // ----- Probar pantallas (con el juego en marcha) -----
 
     [MenuItem("SpaceDrift/Probar/Pantalla de derrota", false, 50)]
