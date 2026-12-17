@@ -31,6 +31,7 @@ public class MenuVivo : MonoBehaviour
     private readonly List<Color> coloresTitulos = new List<Color>();
     private readonly List<Button> botones = new List<Button>();
     private readonly List<Vector2> posBotones = new List<Vector2>();
+    private readonly List<Vector3> escalasBotones = new List<Vector3>();
     private List<Image> estrellas;
     private Vector2 mitad;
     private bool animando = true, menuVisible = true;
@@ -86,6 +87,7 @@ public class MenuVivo : MonoBehaviour
         foreach (Button b in botones)
         {
             posBotones.Add(b.GetComponent<RectTransform>().anchoredPosition);
+            escalasBotones.Add(b.transform.localScale);
             if (b.GetComponent<BotonVivo>() == null) b.gameObject.AddComponent<BotonVivo>();
         }
 
@@ -374,8 +376,12 @@ public class MenuVivo : MonoBehaviour
         b.onClick = new Button.ButtonClickedEvent();
         b.onClick.AddListener(() => { if (!animando) alPulsar(); });
         b.interactable = true;
+        // Mismo tamaño que los botones del menú (su escala original), multiplicado por 'escala'
+        Vector3 escalaOriginal = escalasBotones.Count > 0 ? escalasBotones[Mathf.Clamp(indice, 0, escalasBotones.Count - 1)] : Vector3.one;
         BotonVivo bv = go.GetComponent<BotonVivo>();
-        if (bv != null) bv.PonerEscalaBase(Vector3.one * escala); else go.transform.localScale = Vector3.one * escala;
+        if (bv != null) bv.PonerEscalaBase(escalaOriginal * escala); else go.transform.localScale = escalaOriginal * escala;
+        RectTransform rtOriginal = original.GetComponent<RectTransform>();
+        rt.sizeDelta = rtOriginal.sizeDelta;
         TMP_Text tx = go.GetComponentInChildren<TMP_Text>(true);
         if (tx != null) tx.text = texto;
         if (color.HasValue && b.targetGraphic != null) b.targetGraphic.color = color.Value;
