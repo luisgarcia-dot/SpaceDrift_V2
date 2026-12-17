@@ -5332,6 +5332,7 @@ MonoBehaviour:
   alejarCamara: 1.25
   primeraCompuerta: 25
   cadaCompuerta: 45
+  prefabNave2: {fileID: 5263901346125741883, guid: 91e4e67b28a894f93bbda89c759ad7cb, type: 3}
 --- !u!4 &696157030
 Transform:
   m_ObjectHideFlags: 0

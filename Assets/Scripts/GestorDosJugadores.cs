@@ -22,6 +22,8 @@ public class GestorDosJugadores : MonoBehaviour
     [Tooltip("Segundos de combate hasta la primera compuerta doble, y entre una y otra.")]
     [SerializeField] private float primeraCompuerta = 25f;
     [SerializeField] private float cadaCompuerta = 45f;
+    [Tooltip("Diseño de la nave 2 (el Dron Interceptor de Biel). Si está vacío, la nave 2 es igual que la 1.")]
+    [SerializeField] private GameObject prefabNave2;
 
     public static readonly Color Azul = new Color(0.35f, 0.75f, 1f);
     public static readonly Color Naranja = new Color(1f, 0.6f, 0.2f);
@@ -168,6 +170,7 @@ public class GestorDosJugadores : MonoBehaviour
 
         Rigidbody rb = go.GetComponent<Rigidbody>();
         if (rb != null) { rb.position = sitio; rb.linearVelocity = Vector3.zero; }
+        if (prefabNave2 != null) PonerDisenoNave2(go);
 
         // Color naranja para distinguir la nave 2
         MaterialPropertyBlock mpb = new MaterialPropertyBlock();
@@ -183,6 +186,64 @@ public class GestorDosJugadores : MonoBehaviour
             r.SetPropertyBlock(mpb);
         }
         return go.GetComponent<VidaNave>();
+    }
+
+    // La nave 2 con el diseño de Biel: se cambia el modelo de la copia (las colisiones y el fuego se quedan)
+    private void PonerDisenoNave2(GameObject nave)
+    {
+        ShipMovement mov = nave.GetComponent<ShipMovement>();
+        Transform cont = nave.transform.Find("DisenoLuis");
+        if (cont == null) return;
+
+        // Tamaño de la nave 1 (sin contar el fuego)
+        List<Renderer> viejos = new List<Renderer>();
+        foreach (Renderer r in cont.GetComponentsInChildren<Renderer>(true))
+            if (!(r is ParticleSystemRenderer)) viejos.Add(r);
+        Bounds objetivo = BoundsEn(cont, viejos);
+
+        // El fuego se queda: se saca del modelo antes de quitarlo
+        foreach (ParticleSystem ps in cont.GetComponentsInChildren<ParticleSystem>(true))
+            if (ps.transform.parent == null || ps.transform.parent.GetComponentInParent<ParticleSystem>() == null) ps.transform.SetParent(cont, true);
+        List<GameObject> modelos = new List<GameObject>();
+        foreach (Transform hijo in cont) if (hijo.GetComponent<ParticleSystem>() == null) modelos.Add(hijo.gameObject);
+        foreach (GameObject m in modelos) { m.SetActive(false); Destroy(m); }
+
+        GameObject dron = Instantiate(prefabNave2, cont);
+        dron.name = "Modelo_Nave2_Biel";
+        dron.transform.localPosition = Vector3.zero;
+        dron.transform.localRotation = Quaternion.identity;
+        dron.transform.localScale = Vector3.one;
+        foreach (Collider c in dron.GetComponentsInChildren<Collider>(true)) Destroy(c);
+
+        List<Renderer> nuevos = new List<Renderer>(dron.GetComponentsInChildren<Renderer>(true));
+        Bounds b = BoundsEn(cont, nuevos);
+        float tamObj = Mathf.Max(objetivo.size.x, objetivo.size.y), tamDron = Mathf.Max(b.size.x, b.size.y);
+        if (tamDron > 0.0001f) dron.transform.localScale = Vector3.one * (tamObj / tamDron * 1.05f);
+        b = BoundsEn(cont, nuevos);
+        Vector3 desfase = objetivo.center - b.center; desfase.z = 0f;
+        dron.transform.localPosition += desfase;
+
+        // Que parpadee al recibir un golpe
+        VidaNave vida = nave.GetComponent<VidaNave>();
+        if (vida != null) vida.RecogerRenderers();
+    }
+
+    private static Bounds BoundsEn(Transform espacio, List<Renderer> renderers)
+    {
+        bool hay = false;
+        Bounds total = new Bounds();
+        foreach (Renderer r in renderers)
+        {
+            if (r == null) continue;
+            Bounds w = r.bounds;
+            Vector3 c = w.center, e = w.extents;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = espacio.InverseTransformPoint(c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z));
+                if (!hay) { total = new Bounds(p, Vector3.zero); hay = true; } else total.Encapsulate(p);
+            }
+        }
+        return hay ? total : new Bounds(Vector3.zero, Vector3.one);
     }
 
     // Brillo de color debajo de cada nave para saber cuál es cuál

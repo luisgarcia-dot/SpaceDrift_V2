@@ -56,8 +56,17 @@ public class GestorPartida : MonoBehaviour
         derrota.Preparar(this);
         if (nave != null) nave.AlMorir += AlMorirNave;
 
-        Saltar(empezarEn);
+        // Desde el editor: SpaceDrift → Jugar desde → Oleada 1/2/3
+        Parte inicio = empezarEn;
+        if (Application.isEditor && PlayerPrefs.HasKey(ClaveJugarDesde))
+        {
+            inicio = (Parte)PlayerPrefs.GetInt(ClaveJugarDesde);
+            PlayerPrefs.DeleteKey(ClaveJugarDesde);
+        }
+        Saltar(inicio);
     }
+
+    public const string ClaveJugarDesde = "SpaceDrift_JugarDesde";
 
     private void Update()
     {
