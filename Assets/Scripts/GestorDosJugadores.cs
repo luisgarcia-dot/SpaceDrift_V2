@@ -169,11 +169,14 @@ public class GestorDosJugadores : MonoBehaviour
         Rigidbody rb = go.GetComponent<Rigidbody>();
         if (rb != null) { rb.position = sitio; rb.linearVelocity = Vector3.zero; }
 
-        // Color naranja en las piezas de acento
+        // Color naranja para distinguir la nave 2
         MaterialPropertyBlock mpb = new MaterialPropertyBlock();
         foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
         {
-            if (r is SpriteRenderer || r.sharedMaterial == null || !r.sharedMaterial.name.Contains("Acento")) continue;
+            // Las piezas de color: el acento de la nave provisional o las alas de la nave de Luis
+            if (r is SpriteRenderer || r is ParticleSystemRenderer || r.sharedMaterial == null) continue;
+            string mat = r.sharedMaterial.name.ToLowerInvariant();
+            if (!mat.Contains("acento") && !mat.Contains("ala")) continue;
             r.GetPropertyBlock(mpb);
             mpb.SetColor("_BaseColor", Naranja);
             mpb.SetColor("_Color", Naranja);

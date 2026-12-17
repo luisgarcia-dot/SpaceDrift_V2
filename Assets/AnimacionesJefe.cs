@@ -18,11 +18,12 @@ public class AnimacionesJefe : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (animator == null) return;
         timer -= Time.deltaTime;
 
         if (timer <= 0f)
-            animator.SetTrigger(triggerName);
         {
+            animator.SetTrigger(triggerName);
             timer = timeholder;
         }
     }
