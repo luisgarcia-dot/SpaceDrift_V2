@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: bcc6d81b23b58aa418ff536a1b0b5cdc
+guid: 16ad2ed653a290442aa307847d6e9dd6
 ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -17,7 +17,7 @@ ScriptedImporter:
     texturesReadable: 0
     defaultMinFilterMode: 9729
     defaultMagFilterMode: 9729
-    anisotropicFilterLevel: 16
+    anisotropicFilterLevel: 1
   instantiationSettings:
     mask: -1
     layer: 0
