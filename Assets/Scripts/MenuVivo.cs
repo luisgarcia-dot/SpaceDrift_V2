@@ -44,6 +44,18 @@ public class MenuVivo : MonoBehaviour
 
     private void Start()
     {
+        try { Preparar(); }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            if (canvas != null) MostrarMenuYa(); // el menú se ve igual, aunque sin animaciones
+            return;
+        }
+        StartCoroutine(EntrarMenu(true));
+    }
+
+    private void Preparar()
+    {
         UIVivo.Fuente(); // se queda guardada para el lore y la partida
         Button cualquiera = FindAnyObjectByType<Button>();
         canvas = cualquiera != null ? cualquiera.GetComponentInParent<Canvas>().rootCanvas : FindAnyObjectByType<Canvas>();
@@ -94,13 +106,29 @@ public class MenuVivo : MonoBehaviour
         siguienteFugaz = Time.unscaledTime + 2f;
         siguienteNave = Time.unscaledTime + 3.5f;
         siguienteBrillo = Time.unscaledTime + 2.5f;
-        StartCoroutine(EntrarMenu(true));
     }
 
     // ======================= ENTRAR / SALIR DEL MENÚ =======================
 
+    private void MostrarMenuYa()
+    {
+        StopAllCoroutines();
+        for (int i = 0; i < titulos.Count; i++) { titulos[i].anchoredPosition = posTitulos[i]; Alfa(titulos[i], 1f); }
+        for (int i = 0; i < botones.Count; i++)
+        {
+            if (botones[i] == null) continue;
+            botones[i].GetComponent<RectTransform>().anchoredPosition = posBotones[i];
+            GrupoAlfa(botones[i], 1f);
+            GrupoBloquea(botones[i], true);
+            botones[i].interactable = true;
+        }
+        animando = false;
+        menuVisible = true;
+    }
+
     private IEnumerator EntrarMenu(bool conTitulo)
     {
+        inicioAnimacion = Time.unscaledTime;
         animando = true;
         menuVisible = true;
         if (conTitulo)
@@ -170,10 +198,15 @@ public class MenuVivo : MonoBehaviour
 
     // ======================= CADA FOTOGRAMA =======================
 
+    private float inicioAnimacion;
+
     private void Update()
     {
         if (canvas == null) return;
         float t = Time.unscaledTime;
+
+        // Vigilante: si una animación se ha quedado a medias (por un error), se enseña el menú tal cual
+        if (animando && menuVisible && actual == null && t - inicioAnimacion > 5f) MostrarMenuYa();
         UIVivo.Parpadear(estrellas);
 
         // Fondo: siempre rellenando toda la pantalla, con una deriva lenta, un leve "respirar" y algo de movimiento con el ratón

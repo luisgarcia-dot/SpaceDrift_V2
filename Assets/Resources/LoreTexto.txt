@@ -1,0 +1,23 @@
+# ===================== TEXTO DEL LORE (el prólogo de la intro) =====================
+# Es el texto que aparece al principio de la intro, sobre negro, línea a línea.
+# - Cada línea del archivo es una línea en pantalla.
+# - Una línea en blanco separa las estrofas (cada estrofa aparece y se va sola).
+# - Las líneas que empiezan por # no se leen.
+# - Palabras con color: escríbelas entre asteriscos (*Centella*) y salen en azul;
+#   entre virgulillas (~anomalías~) salen en morado y parpadean.
+# Después de guardar, dale a SpaceDrift → Jugar desde → Lore (intro) para verlo.
+# ====================================================================================
+
+Durante la misión B.L.V.,
+la nave *Centella* queda a la deriva
+cuando sus reservas de combustible
+se agotan antes de poder regresar a la Tierra.
+
+Mientras la tripulación espera un rescate
+en la inmensidad del espacio,
+extrañas ~anomalías~ comienzan a rodear la nave.
+
+Ahora deberán resistir,
+superar lo desconocido
+y sobrevivir el tiempo suficiente
+para volver a casa.

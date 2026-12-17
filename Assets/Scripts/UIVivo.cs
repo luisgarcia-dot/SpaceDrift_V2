@@ -211,7 +211,13 @@ public static class UIVivo
     // La nave Centella: el modelo 3D de Luis (renderizado en una textura) o, si no está, dibujada con formas
     public static Nave DibujarNave(Transform padre, float tam)
     {
-        Nave n3 = NaveLuis(padre, tam);
+        Nave n3 = null;
+        try { n3 = NaveLuis(padre, tam); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("SpaceDrift: no se ha podido mostrar la Centella 3D, se dibuja la 2D. " + e.Message);
+            n3 = null;
+        }
         if (n3 != null) return n3;
         Nave n = new Nave();
         n.raiz = Rect("Centella", padre);
@@ -248,6 +254,21 @@ public static class UIVivo
         Nave n = new Nave();
         n.raiz = Rect("Centella", padre);
         n.raiz.sizeDelta = new Vector2(tam * 1.5f, tam * 1.5f);
+        GameObject estudio = null;
+        try
+        {
+            return MontarNaveLuis(n, rec, tam, ref estudio);
+        }
+        catch
+        {
+            if (estudio != null) Object.Destroy(estudio);
+            if (n.raiz != null) Object.Destroy(n.raiz.gameObject);
+            throw;
+        }
+    }
+
+    private static Nave MontarNaveLuis(Nave n, RecursosSpaceDrift rec, float tam, ref GameObject estudio)
+    {
         RawImage img = n.raiz.gameObject.AddComponent<RawImage>();
         img.raycastTarget = false;
         int px = Mathf.Clamp(Mathf.NextPowerOfTwo(Mathf.RoundToInt(tam * 3f)), 128, 1024);
@@ -256,7 +277,7 @@ public static class UIVivo
         img.texture = rt;
 
         // Estudio lejos de la escena: el modelo con el morro hacia arriba y la cabina mirando a la cámara
-        GameObject estudio = new GameObject("EstudioCentella");
+        estudio = new GameObject("EstudioCentella");
         estudio.transform.position = new Vector3(5000f + (estudios++ % 20) * 60f, -5000f, 0f);
         GameObject modelo = Object.Instantiate(rec.naveCentella, estudio.transform);
         modelo.transform.localPosition = Vector3.zero;
@@ -272,6 +293,7 @@ public static class UIVivo
             if (!hay) { b = r.bounds; hay = true; } else b.Encapsulate(r.bounds);
         }
         float radio = Mathf.Max(b.extents.x, b.extents.y) * 1.35f; // un poco de margen para el fuego
+        if (!hay || radio < 0.01f) radio = 1f;
 
         Camera cam = new GameObject("CamaraCentella").AddComponent<Camera>();
         cam.transform.SetParent(estudio.transform, false);

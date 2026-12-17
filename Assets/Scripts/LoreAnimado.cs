@@ -36,6 +36,9 @@ public class LoreAnimado : MonoBehaviour
         public bool radio;     // con interferencias
     }
 
+    // Texto del título final (se puede cambiar en Lore.txt con una línea TITULO | ... | ...)
+    private string tituloFinal = "SPACE DRIFT", subtituloFinal = "Aguanta hasta el rescate";
+
     private Canvas canvas;
     private RectTransform capa, escena, cielo;
     private RawImage fondo;
@@ -81,6 +84,15 @@ public class LoreAnimado : MonoBehaviour
     // ======================= MONTAJE =======================
 
     private void Start()
+    {
+        // Pase lo que pase al montar la escena, la historia arranca (y si falla, se puede saltar)
+        try { Montar(); }
+        catch (Exception e) { Debug.LogException(e); }
+        if (texto != null) StartCoroutine(Cinematica());
+        else Terminar();
+    }
+
+    private void Montar()
     {
         canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null) { enabled = false; return; }
@@ -175,8 +187,6 @@ public class LoreAnimado : MonoBehaviour
         pitidoOrdenador = Fundido.Generar("Ordenador", 0.04f, 980f, 980f);
         pitidoAlarma = Fundido.Generar("Alarma", 0.35f, 900f, 600f);
         ruido = Ruido();
-
-        StartCoroutine(Cinematica());
     }
 
     // Planeta Tierra dibujado con círculos
@@ -195,7 +205,68 @@ public class LoreAnimado : MonoBehaviour
 
     // ======================= GUION =======================
 
+    // El guion se lee de Assets/Resources/Lore.txt (SpaceDrift → Modificar lore). Si no está, el de siempre.
     private List<Paso> Guion()
+    {
+        List<Paso> deArchivo = GuionDeArchivo();
+        if (deArchivo != null && deArchivo.Count > 0) return deArchivo;
+        return GuionPorDefecto();
+    }
+
+    private List<Paso> GuionDeArchivo()
+    {
+        TextAsset archivo = Resources.Load<TextAsset>("Lore");
+        if (archivo == null) return null;
+        List<Paso> pasos = new List<Paso>();
+        foreach (string bruta in archivo.text.Split('\n'))
+        {
+            string linea = bruta.Trim('\r', ' ', '\t');
+            if (linea.Length == 0 || linea.StartsWith("#")) continue;
+            string[] partes = linea.Split('|');
+            string quien = partes[0].Trim().ToUpperInvariant();
+            string frase = partes.Length > 1 ? partes[1].Trim() : "";
+            if (quien == "TITULO")
+            {
+                if (frase.Length > 0) tituloFinal = frase;
+                if (partes.Length > 2 && partes[2].Trim().Length > 0) subtituloFinal = partes[2].Trim();
+                continue;
+            }
+            if (frase.Length == 0) continue;
+            Paso p = new Paso { quien = quien == "NARRADOR" ? "" : quien, texto = frase };
+            if (quien == "RADIO") { p.quien = "CONTROL"; p.radio = true; }
+            if (partes.Length > 2) p.alEmpezar = Efectos(partes[2]);
+            if (partes.Length > 3 && float.TryParse(partes[3].Trim().Replace(',', '.'), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float pausa)) p.pausaAntes = pausa;
+            pasos.Add(p);
+        }
+        return pasos;
+    }
+
+    // Efectos que puede llevar cada frase en Lore.txt
+    private Action Efectos(string lista)
+    {
+        Action a = null;
+        foreach (string bruto in lista.Split(','))
+        {
+            string e = bruto.Trim().ToLowerInvariant().Replace("ñ", "n");
+            switch (e)
+            {
+                case "tierra_cerca": a += () => { tierraEscObj = 0.55f; }; break;
+                case "alarma": a += () => { alarmaActiva = true; medidorObj = 1f; Fundido.Sonar(pitidoAlarma, 1f, 0.5f); }; break;
+                case "sin_combustible": a += () => { combustibleObj = 0f; llamaObj = 0f; viajeObj = 0f; Fundido.Sonar(pitidoAlarma, 0.7f, 0.5f); }; break;
+                case "deriva": a += () => { alarmaActiva = false; medidorObj = 0f; giroVelObj = 9f; tierraEscObj = 0.3f; posTierraObj = new Vector2(mitad.x * 0.8f, mitad.y * 0.55f); posNaveObj = new Vector2(0f, 10f); }; break;
+                case "interferencias": a += () => { estaticaObj = 1f; }; break;
+                case "fin_interferencias": a += () => { estaticaObj = 0f; }; break;
+                case "anomalias": a += () => { anomaliasObj = 1f; cercoObj = 0.25f; }; break;
+                case "cerco": a += () => { cercoObj = 0.6f; temblorObj = 0.4f; }; break;
+                case "canones": a += () => { giroVelObj = 0f; canonesObj = 1f; temblorObj = 0.8f; cercoObj = 0.85f; }; break;
+                case "temblor": a += () => { temblorObj = 0.6f; }; break;
+                case "calma": a += () => { temblorObj = 0f; }; break;
+            }
+        }
+        return a;
+    }
+
+    private List<Paso> GuionPorDefecto()
     {
         return new List<Paso>
         {
@@ -226,7 +297,10 @@ public class LoreAnimado : MonoBehaviour
 
     private IEnumerator Cinematica()
     {
-        // Entrada desde negro
+        // Primero el prólogo: el texto del lore sobre negro (Assets/Resources/LoreTexto.txt)
+        yield return Prologo.Reproducir(capa, mitad, () => terminado, Fundido.Generar("Zumbido", 2.5f, 65f, 52f));
+        if (terminado) yield break;
+        // Entrada a la cinemática
         yield return Esperar(0.4f);
         foreach (Paso p in Guion())
         {
@@ -320,8 +394,8 @@ public class LoreAnimado : MonoBehaviour
         Fundido.Sonar(pitidoAlarma, 0.5f, 0.6f);
         Jugosidad_Flash();
 
-        TextMeshProUGUI titulo = UIVivo.Texto(capa, "SPACE DRIFT", 170f, new Color(0.25f, 0.4f, 1f), new Vector2(0f, 60f), new Vector2(1800f, 220f));
-        TextMeshProUGUI sub = UIVivo.Texto(capa, "Aguanta hasta el rescate", 44f, Color.white, new Vector2(0f, -70f), new Vector2(1400f, 70f));
+        TextMeshProUGUI titulo = UIVivo.Texto(capa, tituloFinal, 170f, new Color(0.25f, 0.4f, 1f), new Vector2(0f, 60f), new Vector2(1800f, 220f));
+        TextMeshProUGUI sub = UIVivo.Texto(capa, subtituloFinal, 44f, Color.white, new Vector2(0f, -70f), new Vector2(1400f, 70f));
         sub.alpha = 0f;
         for (float t = 0f; t < 0.7f; t += Time.unscaledDeltaTime)
         {
@@ -348,7 +422,7 @@ public class LoreAnimado : MonoBehaviour
 
     private void Update()
     {
-        if (capa == null) return;
+        if (capa == null || nave == null || nave.raiz == null || tierra == null || alarma == null || medidor == null) { SaltarConEsc(); return; }
         float t = Time.unscaledTime, dt = Time.unscaledDeltaTime;
         float suave = 1f - Mathf.Exp(-2.5f * dt);
 
@@ -432,6 +506,13 @@ public class LoreAnimado : MonoBehaviour
         }
         else tiempoEsc = 0f;
         barraSaltar.rectTransform.localScale = new Vector3(Mathf.Clamp01(tiempoEsc / TiempoSaltar), 1f, 1f);
+    }
+
+    // Si algo no se ha podido montar, al menos se puede saltar la intro
+    private void SaltarConEsc()
+    {
+        Keyboard k = Keyboard.current;
+        if (k != null && (k.escapeKey.wasPressedThisFrame || k.spaceKey.wasPressedThisFrame)) Terminar();
     }
 
     // ======================= AYUDAS =======================

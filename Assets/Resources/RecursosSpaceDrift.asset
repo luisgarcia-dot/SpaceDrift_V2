@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c4336a8d517941a3b15d6b5c13bee2b6, type: 3}
   m_Name: RecursosSpaceDrift
   m_EditorClassIdentifier: 
-  naveCentella: {fileID: 100100000, guid: 72e78d1c1a8a40d4690197460f83e309, type: 3}
+  naveCentella: {fileID: 939539259821757446, guid: 72e78d1c1a8a40d4690197460f83e309, type: 3}
