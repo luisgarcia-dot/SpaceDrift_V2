@@ -24,13 +24,13 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2609100353276018619, guid: 48016d24515b3674797373b7e2ae1bb5, type: 3}
+        m_Texture: {fileID: 2609100353276018619, guid: bcc6d81b23b58aa418ff536a1b0b5cdc, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BubbleScale: 7
-    - _BubbleSize: 0.22
+    - _BubbleScale: 3
+    - _BubbleSize: 0.2
     - _BubbleSpeed: 1
     - _GreenAlpha: 0.45
     - _GreenSmoothness: 0.1
