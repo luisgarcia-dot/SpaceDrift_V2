@@ -129,6 +129,9 @@ public class GestorPartida : MonoBehaviour
             else dosJugadores.AplicarModo();
         }
 
+        // Entrada a la partida: la cámara se acerca y cuenta atrás
+        if (desde == Parte.Oleada1 && !soloJefe1) yield return CuentaAtras.Oleada("OLEADA 1", "La tormenta de anomalías");
+
         if (desde <= Parte.Oleada1)
         {
             ParteActual = Parte.Oleada1;

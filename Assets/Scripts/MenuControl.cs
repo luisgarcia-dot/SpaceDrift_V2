@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // Botones del menú de inicio y de ajustes.
 // Los métodos NO pueden ser "static": los botones de Unity solo llaman a métodos normales de un componente.
-// Orden de las escenas: PantallaInicio → ProyectoGuardado (lore) → EscenaOleada1 (la partida).
+// Orden de las escenas: PantallaInicio → ProyectoGuardado (lore) → EscenaOleada1 (la partida), con fundido a negro.
 public class MenuControl : MonoBehaviour
 {
     private GameObject panelInstrucciones;
@@ -13,7 +13,8 @@ public class MenuControl : MonoBehaviour
     // Botón JUGAR: primero el lore, luego la partida
     public void Jugar()
     {
-        SceneManager.LoadScene("ProyectoGuardado");
+        if (MenuVivo.Instancia != null) MenuVivo.Instancia.AbrirSelector(); // primero 1 o 2 jugadores
+        else Fundido.CargarEscena("ProyectoGuardado");
     }
 
     // Nombre antiguo (por si algún botón lo usaba)
@@ -21,12 +22,12 @@ public class MenuControl : MonoBehaviour
 
     public void EscenaAjustes()
     {
-        SceneManager.LoadScene("EscenaAjustes");
+        Fundido.CargarEscena("EscenaAjustes");
     }
 
     public void VolverInicio()
     {
-        SceneManager.LoadScene("PantallaInicio");
+        Fundido.CargarEscena("PantallaInicio");
     }
 
     public void SortirAplicacio()
@@ -40,6 +41,7 @@ public class MenuControl : MonoBehaviour
     // Botón INSTRUCCIONES: abre (o cierra) un panel con los controles
     public void Instrucciones()
     {
+        if (MenuVivo.Instancia != null) { MenuVivo.Instancia.AbrirInstrucciones(); return; }
         if (panelInstrucciones != null) { Destroy(panelInstrucciones); return; }
         Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null) return;

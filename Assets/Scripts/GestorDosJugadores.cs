@@ -49,6 +49,13 @@ public class GestorDosJugadores : MonoBehaviour
 
     public IEnumerator ElegirModo()
     {
+        // Ya elegido en el menú de inicio (con su pantalla de controles)
+        if (ModoJuego.ElegidoEnMenu)
+        {
+            ModoJuego.ElegidoEnMenu = false;
+            AplicarModo();
+            yield break;
+        }
         PrepararCanvas();
         float escalaAntes = Time.timeScale;
         Time.timeScale = 0f;
