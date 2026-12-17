@@ -27,6 +27,10 @@ public class GestorPartida : MonoBehaviour
     [SerializeField] private AvisoFase aviso;
     [SerializeField] private GameObject ayudaDesarrollo;
 
+    private PantallaDerrota derrota;
+    private Parte parteCaida = Parte.Oleada1;
+    private bool enJefe1;
+
     public Parte ParteActual { get; private set; }
     // true mientras se está luchando (oleadas y jefes); false en tiendas, transiciones y final
     public bool EnCombate { get; private set; }
@@ -44,9 +48,25 @@ public class GestorPartida : MonoBehaviour
         // Castigo por quedarse quieto: se añade solo a la nave
         VidaNave nave = VidaNave.Buscar();
         if (nave != null && nave.GetComponent<AntiCampeo>() == null) nave.gameObject.AddComponent<AntiCampeo>();
+        // Fuego con física y nave más clara (diseño de Luis)
+        if (nave != null && nave.GetComponent<AspectoNave>() == null) nave.gameObject.AddComponent<AspectoNave>();
 
-        Saltar(empezarEn);
+        // Pantalla de derrota (se crea sola) y aviso cuando la nave se queda sin vidas
+        derrota = gameObject.AddComponent<PantallaDerrota>();
+        derrota.Preparar(this);
+        if (nave != null) nave.AlMorir += AlMorirNave;
+
+        // Desde el editor: SpaceDrift → Jugar desde → Oleada 1/2/3
+        Parte inicio = empezarEn;
+        if (Application.isEditor && PlayerPrefs.HasKey(ClaveJugarDesde))
+        {
+            inicio = (Parte)PlayerPrefs.GetInt(ClaveJugarDesde);
+            PlayerPrefs.DeleteKey(ClaveJugarDesde);
+        }
+        Saltar(inicio);
     }
+
+    public const string ClaveJugarDesde = "SpaceDrift_JugarDesde";
 
     private void Update()
     {
@@ -69,10 +89,43 @@ public class GestorPartida : MonoBehaviour
         }
     }
 
-    // Botón "Volver a jugar" de la pantalla final
+    // Botón "Volver a jugar" de la pantalla final (mismo modo de juego: no vuelve a preguntar 1 o 2 jugadores)
     public void VolverAEmpezar()
     {
+        ModoJuego.ElegidoEnMenu = true;
         Saltar(Parte.Oleada1);
+    }
+
+    // ---------------- DERROTA ----------------
+
+    // La nave se ha quedado sin vidas. En la oleada 3 hay reintento propio (GestorOleada3).
+    private void AlMorirNave()
+    {
+        if (ParteActual == Parte.Oleada3 && oleada3 != null) return;
+        MostrarDerrota();
+    }
+
+    // También se usa desde el menú SpaceDrift → Probar → Pantalla de derrota
+    public void MostrarDerrota()
+    {
+        if (derrota == null || PantallaDerrota.Visible) return;
+        parteCaida = enJefe1 ? Parte.JefeHermanos : ParteActual == Parte.Oleada2 ? Parte.Oleada2 : Parte.Oleada1;
+        string donde = enJefe1 ? "el combate contra los Hermanos Trasto" : parteCaida == Parte.Oleada2 ? "el planeta tóxico" : "la tormenta de anomalías";
+
+        // Se para la oleada (que no sigan saliendo enemigos detrás de la pantalla)
+        StopAllCoroutines();
+        EnCombate = false;
+        if (oleada1 != null) oleada1.StopAllCoroutines();
+        if (jefeOleada1 != null) jefeOleada1.Detener();
+        if (oleada2 != null) oleada2.StopAllCoroutines();
+        derrota.Mostrar(donde);
+    }
+
+    // Botón "Reintentar" de la pantalla de derrota: vuelve a empezar la parte en la que se cayó
+    public void Reintentar()
+    {
+        ModoJuego.ElegidoEnMenu = true;
+        Saltar(parteCaida);
     }
 
     public void Saltar(Parte parte)
@@ -82,6 +135,8 @@ public class GestorPartida : MonoBehaviour
 
         StopAllCoroutines();
         EnCombate = false;
+        enJefe1 = false;
+        if (derrota != null) derrota.Ocultar();
         AntiCampeo.Pausado = false;
         Time.timeScale = 1f;
         if (oleada1 != null) oleada1.StopAllCoroutines();
@@ -129,6 +184,9 @@ public class GestorPartida : MonoBehaviour
             else dosJugadores.AplicarModo();
         }
 
+        // Entrada a la partida: la cámara se acerca y cuenta atrás
+        if (desde == Parte.Oleada1 && !soloJefe1) yield return CuentaAtras.Oleada("OLEADA 1", "La tormenta de anomalías");
+
         if (desde <= Parte.Oleada1)
         {
             ParteActual = Parte.Oleada1;
@@ -138,7 +196,9 @@ public class GestorPartida : MonoBehaviour
             // Jefe: los Hermanos Trasto
             if (jefeOleada1 != null)
             {
+                enJefe1 = true;
                 yield return jefeOleada1.Combate();
+                enJefe1 = false;
                 if (aviso != null) aviso.Mostrar("¡OLEADA 1 SUPERADA!", "Los Hermanos Trasto huyen... ¡por ahora!");
             }
             EnCombate = false;

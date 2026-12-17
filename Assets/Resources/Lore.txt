@@ -1,0 +1,31 @@
+# ===================== LORE DE SPACE DRIFT (la intro) =====================
+# Una línea = una frase. Las líneas que empiezan por # no se leen.
+#
+# Formato:   QUIEN | texto | efectos | pausa
+#   QUIEN    CAPITANA, CONTROL, ORDENADOR, REGISTRO (texto de arriba), RADIO (Control con interferencias)
+#            o NARRADOR (en cursiva, sin nombre)
+#   texto    lo que se dice. Se puede colorear: <color=#59BFFF>Centella</color>
+#   efectos  (opcional, separados por comas) lo que pasa en pantalla al empezar la frase:
+#            tierra_cerca, alarma, sin_combustible, deriva, interferencias, fin_interferencias,
+#            anomalias, cerco, cañones, temblor, calma
+#   pausa    (opcional) segundos de espera antes de la frase, p. ej. 0.5
+#
+# La línea TITULO pone el título del final:   TITULO | título | subtítulo
+# Después de guardar, dale a SpaceDrift → Jugar desde → Lore para verlo.
+# ==========================================================================
+
+REGISTRO  | Nave <color=#59BFFF>CENTELLA</color> · Día 214 de la misión B.L.V. · Rumbo a casa | | 1
+CAPITANA  | Control, aquí la Centella. Misión cumplida: volvemos a casa con las muestras. | tierra_cerca
+RADIO     | Recibido, Centella. Aquí os espera todo el mundo. ¡Buen viaje!
+ORDENADOR | AVISO. Combustible: 3 %. | alarma | 0.6
+CAPITANA  | ¿Tres? ¡Si esta mañana el depósito estaba lleno!
+ORDENADOR | Corrección. Combustible: 0 %. | sin_combustible
+NARRADOR  | El motor se apaga. Sin nada que la empuje, la Centella empieza a girar... a la deriva. | deriva | 0.8
+RADIO     | ...Centella... el rescate... tardará... aguantad todo lo que... podáis... | interferencias | 0.6
+CAPITANA  | ¿Control? ¿Control? ...Genial. Solos en mitad de la nada. | fin_interferencias
+ORDENADOR | Detecto energía desconocida. Mucha. Y se acerca. | anomalias | 0.5
+NARRADOR  | De la oscuridad surgen las <color=#CC73FF>ANOMALÍAS</color>: luces vivas que no salen en ningún mapa. | cerco
+CAPITANA  | Nadie dijo que volver a casa fuera fácil. Desviad toda la energía a los cañones. | cañones
+CAPITANA  | Vamos a aguantar hasta que llegue el rescate. Cueste lo que cueste.
+
+TITULO    | SPACE DRIFT | Aguanta hasta el rescate
