@@ -16,6 +16,8 @@ public class ContinuarLore : MonoBehaviour
 
     private void Start()
     {
+        // Si está el lore animado, él se encarga de todo
+        if (LoreAnimado.Activo) { enabled = false; return; }
         inicio = Time.unscaledTime;
         Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null) return;

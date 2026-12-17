@@ -13,6 +13,9 @@ public static class ModoJuego
 {
     public static event Action AlCambiar;
 
+    // El modo ya se ha elegido en el menú de inicio: la partida no vuelve a preguntar
+    public static bool ElegidoEnMenu;
+
     private const string Clave = "SpaceDrift_DosJugadores";
     private static bool cargado, dos;
 
