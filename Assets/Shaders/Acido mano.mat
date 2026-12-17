@@ -29,8 +29,8 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _BubbleScale: 7
-    - _BubbleSize: 0.22
+    - _BubbleScale: 3
+    - _BubbleSize: 0.2
     - _BubbleSpeed: 1
     - _GreenAlpha: 0.45
     - _GreenSmoothness: 0.1
@@ -42,8 +42,8 @@ Material:
     - _Steps: 3
     m_Colors:
     - _BubbleColor: {r: 0.8, g: 1, b: 0.85, a: 1}
-    - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _OutlineColor: {r: 0, g: 0, b: 0, a: 1}
-    - _ShadowColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
+    - _Color: {r: 0.227451, g: 0.6156863, b: 0.3921569, a: 1}
+    - _OutlineColor: {r: 0.21960786, g: 0.34117648, b: 0.24705884, a: 1}
+    - _ShadowColor: {r: 0.22352943, g: 0.48627454, b: 0.31764707, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
