@@ -48,6 +48,8 @@ public class GestorPartida : MonoBehaviour
         // Castigo por quedarse quieto: se añade solo a la nave
         VidaNave nave = VidaNave.Buscar();
         if (nave != null && nave.GetComponent<AntiCampeo>() == null) nave.gameObject.AddComponent<AntiCampeo>();
+        // Fuego con física y nave más clara (diseño de Luis)
+        if (nave != null && nave.GetComponent<AspectoNave>() == null) nave.gameObject.AddComponent<AspectoNave>();
 
         // Pantalla de derrota (se crea sola) y aviso cuando la nave se queda sin vidas
         derrota = gameObject.AddComponent<PantallaDerrota>();
