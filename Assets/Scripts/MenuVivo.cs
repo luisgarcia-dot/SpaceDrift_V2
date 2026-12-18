@@ -31,6 +31,7 @@ public class MenuVivo : MonoBehaviour
     private readonly List<Color> coloresTitulos = new List<Color>();
     private readonly List<Button> botones = new List<Button>();
     private readonly List<Vector2> posBotones = new List<Vector2>();
+    private readonly List<Vector3> escalasBotones = new List<Vector3>();
     private List<Image> estrellas;
     private Vector2 mitad;
     private bool animando = true, menuVisible = true;
@@ -42,6 +43,18 @@ public class MenuVivo : MonoBehaviour
     private void OnDestroy() { if (Instancia == this) Instancia = null; }
 
     private void Start()
+    {
+        try { Preparar(); }
+        catch (Exception e)
+        {
+            Debug.LogException(e);
+            if (canvas != null) MostrarMenuYa(); // el menú se ve igual, aunque sin animaciones
+            return;
+        }
+        StartCoroutine(EntrarMenu(true));
+    }
+
+    private void Preparar()
     {
         UIVivo.Fuente(); // se queda guardada para el lore y la partida
         Button cualquiera = FindAnyObjectByType<Button>();
@@ -86,19 +99,36 @@ public class MenuVivo : MonoBehaviour
         foreach (Button b in botones)
         {
             posBotones.Add(b.GetComponent<RectTransform>().anchoredPosition);
+            escalasBotones.Add(b.transform.localScale);
             if (b.GetComponent<BotonVivo>() == null) b.gameObject.AddComponent<BotonVivo>();
         }
 
         siguienteFugaz = Time.unscaledTime + 2f;
         siguienteNave = Time.unscaledTime + 3.5f;
         siguienteBrillo = Time.unscaledTime + 2.5f;
-        StartCoroutine(EntrarMenu(true));
     }
 
     // ======================= ENTRAR / SALIR DEL MENÚ =======================
 
+    private void MostrarMenuYa()
+    {
+        StopAllCoroutines();
+        for (int i = 0; i < titulos.Count; i++) { titulos[i].anchoredPosition = posTitulos[i]; Alfa(titulos[i], 1f); }
+        for (int i = 0; i < botones.Count; i++)
+        {
+            if (botones[i] == null) continue;
+            botones[i].GetComponent<RectTransform>().anchoredPosition = posBotones[i];
+            GrupoAlfa(botones[i], 1f);
+            GrupoBloquea(botones[i], true);
+            botones[i].interactable = true;
+        }
+        animando = false;
+        menuVisible = true;
+    }
+
     private IEnumerator EntrarMenu(bool conTitulo)
     {
+        inicioAnimacion = Time.unscaledTime;
         animando = true;
         menuVisible = true;
         if (conTitulo)
@@ -168,10 +198,15 @@ public class MenuVivo : MonoBehaviour
 
     // ======================= CADA FOTOGRAMA =======================
 
+    private float inicioAnimacion;
+
     private void Update()
     {
         if (canvas == null) return;
         float t = Time.unscaledTime;
+
+        // Vigilante: si una animación se ha quedado a medias (por un error), se enseña el menú tal cual
+        if (animando && menuVisible && actual == null && t - inicioAnimacion > 5f) MostrarMenuYa();
         UIVivo.Parpadear(estrellas);
 
         // Fondo: siempre rellenando toda la pantalla, con una deriva lenta, un leve "respirar" y algo de movimiento con el ratón
@@ -374,8 +409,12 @@ public class MenuVivo : MonoBehaviour
         b.onClick = new Button.ButtonClickedEvent();
         b.onClick.AddListener(() => { if (!animando) alPulsar(); });
         b.interactable = true;
+        // Mismo tamaño que los botones del menú (su escala original), multiplicado por 'escala'
+        Vector3 escalaOriginal = escalasBotones.Count > 0 ? escalasBotones[Mathf.Clamp(indice, 0, escalasBotones.Count - 1)] : Vector3.one;
         BotonVivo bv = go.GetComponent<BotonVivo>();
-        if (bv != null) bv.PonerEscalaBase(Vector3.one * escala); else go.transform.localScale = Vector3.one * escala;
+        if (bv != null) bv.PonerEscalaBase(escalaOriginal * escala); else go.transform.localScale = escalaOriginal * escala;
+        RectTransform rtOriginal = original.GetComponent<RectTransform>();
+        rt.sizeDelta = rtOriginal.sizeDelta;
         TMP_Text tx = go.GetComponentInChildren<TMP_Text>(true);
         if (tx != null) tx.text = texto;
         if (color.HasValue && b.targetGraphic != null) b.targetGraphic.color = color.Value;

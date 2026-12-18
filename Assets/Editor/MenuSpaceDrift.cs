@@ -9,7 +9,9 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Menú SpaceDrift (arriba en Unity), limpio y con lo que se usa a diario:
-//  - Jugar desde el inicio: abre el menú de inicio y le da a Play (todo el recorrido: menú → lore → partida).
+//  - Jugar desde: el menú de inicio (todo el recorrido: menú → lore → partida) o directamente la oleada 1, 2 o 3.
+//  - Modificar texto lore: el texto del prólogo (Assets/Resources/LoreTexto.txt).
+//  - Modificar diálogos del lore: el guion de la cinemática (Assets/Resources/Lore.txt).
 //  - Abrir escena: menú de inicio, lore, partida y ajustes.
 //  - Montar / reparar todo: Build Settings, botones del menú y de ajustes, lore y modo 2 jugadores.
 //  - Probar: enseñar la pantalla de derrota o la final sin tener que jugar hasta ahí (con el juego en marcha).
@@ -25,7 +27,7 @@ public static class MenuSpaceDrift
 
     // ----- Jugar -----
 
-    [MenuItem("SpaceDrift/Jugar desde el inicio", false, 0)]
+    [MenuItem("SpaceDrift/Jugar desde/Menú de inicio", false, 0)]
     public static void JugarDesdeInicio()
     {
         if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; return; }
@@ -34,13 +36,69 @@ public static class MenuSpaceDrift
         EditorApplication.isPlaying = true;
     }
 
-    [MenuItem("SpaceDrift/Jugar solo la partida", false, 1)]
-    public static void JugarPartida()
+    [MenuItem("SpaceDrift/Jugar desde/Oleada 1", false, 1)] public static void JugarOleada1() { JugarPartida(GestorPartida.Parte.Oleada1); }
+    [MenuItem("SpaceDrift/Jugar desde/Oleada 2", false, 2)] public static void JugarOleada2() { JugarPartida(GestorPartida.Parte.Oleada2); }
+    [MenuItem("SpaceDrift/Jugar desde/Oleada 3", false, 3)] public static void JugarOleada3() { JugarPartida(GestorPartida.Parte.Oleada3); }
+
+    // Abre la partida y empieza directamente en esa oleada (sin pasar por el menú ni el lore)
+    public static void JugarPartida(GestorPartida.Parte desde)
     {
         if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; return; }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        PlayerPrefs.SetInt(GestorPartida.ClaveJugarDesde, (int)desde);
+        PlayerPrefs.Save();
         EditorSceneManager.OpenScene(Partida, OpenSceneMode.Single);
         EditorApplication.isPlaying = true;
+    }
+
+    [MenuItem("SpaceDrift/Jugar desde/Lore (intro)", false, 4)]
+    public static void JugarLore()
+    {
+        if (EditorApplication.isPlaying) { EditorApplication.isPlaying = false; return; }
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+        EditorSceneManager.OpenScene(Lore, OpenSceneMode.Single);
+        EditorApplication.isPlaying = true;
+    }
+
+    // ----- Lore -----
+
+    private const string ArchivoLore = "Assets/Resources/Lore.txt";
+
+    private const string ArchivoTextoLore = "Assets/Resources/LoreTexto.txt";
+
+    // Abre el texto del prólogo (el que aparece línea a línea sobre negro al empezar la intro)
+    [MenuItem("SpaceDrift/Modificar texto lore", false, 30)]
+    public static void ModificarTextoLore()
+    {
+        TextAsset texto = AssetDatabase.LoadAssetAtPath<TextAsset>(ArchivoTextoLore);
+        if (texto == null) { EditorUtility.DisplayDialog("SpaceDrift", "No se encuentra " + ArchivoTextoLore + ".", "Vale"); return; }
+        Selection.activeObject = texto;
+        EditorGUIUtility.PingObject(texto);
+        AssetDatabase.OpenAsset(texto);
+        EditorUtility.DisplayDialog("SpaceDrift · Texto del lore",
+            "Se ha abierto LoreTexto.txt (el prólogo de la intro).\n\n" +
+            "· Cada línea del archivo es una línea en pantalla.\n· Una línea en blanco separa las estrofas.\n" +
+            "· *Centella* sale en azul y ~anomalías~ en morado.\n\n" +
+            "Guarda y prueba con SpaceDrift → Jugar desde → Lore (intro).", "Vale");
+    }
+
+    // Abre el guion de la intro para cambiar frases, quién las dice y lo que pasa en pantalla
+    [MenuItem("SpaceDrift/Modificar diálogos del lore", false, 31)]
+    public static void ModificarLore()
+    {
+        TextAsset lore = AssetDatabase.LoadAssetAtPath<TextAsset>(ArchivoLore);
+        if (lore == null)
+        {
+            EditorUtility.DisplayDialog("SpaceDrift", "No se encuentra " + ArchivoLore + ".", "Vale");
+            return;
+        }
+        Selection.activeObject = lore;
+        EditorGUIUtility.PingObject(lore);
+        AssetDatabase.OpenAsset(lore);
+        EditorUtility.DisplayDialog("SpaceDrift · Lore",
+            "Se ha abierto Lore.txt.\n\nCada línea es una frase:  QUIEN | texto | efectos | pausa\n" +
+            "(arriba del archivo tienes la lista de personajes y efectos).\n\n" +
+            "Guarda el archivo y prueba con SpaceDrift → Jugar desde → Lore (intro).", "Vale");
     }
 
     // ----- Abrir escenas -----
@@ -77,6 +135,10 @@ public static class MenuSpaceDrift
         EditorBuildSettings.scenes = lista.ToArray();
         hecho.Add("Build Settings (menú → lore → partida → ajustes)");
 
+        // Nave de Luis en la intro y el menú de inicio
+        EnlazarRecursos.Enlazar(true);
+        hecho.Add("Nave de Luis en la intro y el menú");
+
         // 2) Botones del menú y de ajustes
         hecho.Add("Menú de inicio: " + ConectarBotones(Menu) + " botones");
         hecho.Add("Ajustes: " + ConectarBotones(Ajustes) + " botones");
@@ -106,7 +168,7 @@ public static class MenuSpaceDrift
         if (!string.IsNullOrEmpty(antes)) EditorSceneManager.OpenScene(antes, OpenSceneMode.Single);
         string resumen = string.Join("\n· ", hecho);
         Debug.Log("SpaceDrift: montado\n· " + resumen);
-        EditorUtility.DisplayDialog("SpaceDrift", "Todo montado:\n\n· " + resumen + "\n\nUsa SpaceDrift → Jugar desde el inicio para probarlo.", "Vale");
+        EditorUtility.DisplayDialog("SpaceDrift", "Todo montado:\n\n· " + resumen + "\n\nUsa SpaceDrift → Jugar desde → Menú de inicio para probarlo.", "Vale");
     }
 
     private static int ConectarBotones(string ruta)
@@ -182,7 +244,7 @@ public static class MenuSpaceDrift
         if (!string.IsNullOrEmpty(antes)) EditorSceneManager.OpenScene(antes, OpenSceneMode.Single);
         string resumen = string.Join("\n· ", hecho);
         Debug.Log("SpaceDrift: derrota y final\n· " + resumen);
-        EditorUtility.DisplayDialog("SpaceDrift", "· " + resumen + "\n\nPara verlas: SpaceDrift → Jugar solo la partida y luego SpaceDrift → Probar.", "Vale");
+        EditorUtility.DisplayDialog("SpaceDrift", "· " + resumen + "\n\nPara verlas: SpaceDrift → Jugar desde → Oleada 1 y luego SpaceDrift → Probar.", "Vale");
     }
 
     // ----- Probar pantallas (con el juego en marcha) -----

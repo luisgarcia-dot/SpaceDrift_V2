@@ -201,10 +201,24 @@ public static class UIVivo
     {
         public RectTransform raiz;
         public Image llama, llamaInterior;
+        // Si es la nave 3D de Luis: su fuego de partículas
+        public ParticleSystem[] fuegos;
+        public float[] emisionBase;
     }
 
+    private static int estudios;
+
+    // La nave Centella: el modelo 3D de Luis (renderizado en una textura) o, si no está, dibujada con formas
     public static Nave DibujarNave(Transform padre, float tam)
     {
+        Nave n3 = null;
+        try { n3 = NaveLuis(padre, tam); }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("SpaceDrift: no se ha podido mostrar la Centella 3D, se dibuja la 2D. " + e.Message);
+            n3 = null;
+        }
+        if (n3 != null) return n3;
         Nave n = new Nave();
         n.raiz = Rect("Centella", padre);
         n.raiz.sizeDelta = new Vector2(tam, tam);
@@ -231,9 +245,100 @@ public static class UIVivo
         return n;
     }
 
+    // La Centella de Luis en 3D: una cámara propia la fotografía (lejos de todo) y se muestra en la interfaz
+    private static Nave NaveLuis(Transform padre, float tam)
+    {
+        RecursosSpaceDrift rec = RecursosSpaceDrift.Cargar();
+        if (rec == null || rec.naveCentella == null) return null;
+
+        Nave n = new Nave();
+        n.raiz = Rect("Centella", padre);
+        n.raiz.sizeDelta = new Vector2(tam * 1.5f, tam * 1.5f);
+        GameObject estudio = null;
+        try
+        {
+            return MontarNaveLuis(n, rec, tam, ref estudio);
+        }
+        catch
+        {
+            if (estudio != null) Object.Destroy(estudio);
+            if (n.raiz != null) Object.Destroy(n.raiz.gameObject);
+            throw;
+        }
+    }
+
+    private static Nave MontarNaveLuis(Nave n, RecursosSpaceDrift rec, float tam, ref GameObject estudio)
+    {
+        RawImage img = n.raiz.gameObject.AddComponent<RawImage>();
+        img.raycastTarget = false;
+        int px = Mathf.Clamp(Mathf.NextPowerOfTwo(Mathf.RoundToInt(tam * 3f)), 128, 1024);
+        RenderTexture rt = new RenderTexture(px, px, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+        rt.Create();
+        img.texture = rt;
+
+        // Estudio lejos de la escena: el modelo con el morro hacia arriba y la cabina mirando a la cámara
+        estudio = new GameObject("EstudioCentella");
+        estudio.transform.position = new Vector3(5000f + (estudios++ % 20) * 60f, -5000f, 0f);
+        GameObject modelo = Object.Instantiate(rec.naveCentella, estudio.transform);
+        modelo.transform.localPosition = Vector3.zero;
+        modelo.transform.localRotation = Quaternion.Euler(90f, 180f, 0f);
+        modelo.transform.localScale = Vector3.one;
+        foreach (Collider c in modelo.GetComponentsInChildren<Collider>(true)) Object.Destroy(c);
+
+        Bounds b = new Bounds(modelo.transform.position, Vector3.zero);
+        bool hay = false;
+        foreach (Renderer r in modelo.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer) continue;
+            if (!hay) { b = r.bounds; hay = true; } else b.Encapsulate(r.bounds);
+        }
+        float radio = Mathf.Max(b.extents.x, b.extents.y) * 1.35f; // un poco de margen para el fuego
+        if (!hay || radio < 0.01f) radio = 1f;
+
+        Camera cam = new GameObject("CamaraCentella").AddComponent<Camera>();
+        cam.transform.SetParent(estudio.transform, false);
+        cam.transform.position = b.center + Vector3.back * (radio * 8f);
+        cam.transform.rotation = Quaternion.identity;
+        cam.orthographic = true;
+        cam.orthographicSize = radio;
+        cam.nearClipPlane = 0.01f;
+        cam.farClipPlane = radio * 20f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
+        cam.targetTexture = rt;
+
+        // Luz propia para que se vea igual en cualquier escena
+        Light luz = new GameObject("LuzCentella").AddComponent<Light>();
+        luz.transform.SetParent(estudio.transform, false);
+        luz.type = LightType.Directional;
+        luz.transform.rotation = Quaternion.Euler(35f, 25f, 0f);
+        luz.intensity = 1.2f;
+
+        n.fuegos = modelo.GetComponentsInChildren<ParticleSystem>(true);
+        n.emisionBase = new float[n.fuegos.Length];
+        for (int i = 0; i < n.fuegos.Length; i++)
+        {
+            ParticleSystem.MainModule main = n.fuegos[i].main;
+            main.useUnscaledTime = true; // el fuego sigue vivo aunque el juego esté en pausa
+            n.emisionBase[i] = n.fuegos[i].emission.rateOverTimeMultiplier;
+        }
+        n.raiz.gameObject.AddComponent<Vista3D>().Preparar(estudio, rt);
+        return n;
+    }
+
     // Llama que parpadea; 'fuerza' 0 = apagada
     public static void Llama(Nave n, float fuerza)
     {
+        if (n != null && n.llama == null && n.fuegos != null)
+        {
+            for (int i = 0; i < n.fuegos.Length; i++)
+            {
+                if (n.fuegos[i] == null) continue;
+                ParticleSystem.EmissionModule em = n.fuegos[i].emission;
+                em.rateOverTimeMultiplier = n.emisionBase[i] * Mathf.Clamp01(fuerza) * 1.3f;
+            }
+            return;
+        }
         if (n == null || n.llama == null) return;
         float t = Time.unscaledTime;
         float parpadeo = 0.85f + 0.15f * Mathf.Sin(t * 37f) + 0.08f * Mathf.Sin(t * 61f);

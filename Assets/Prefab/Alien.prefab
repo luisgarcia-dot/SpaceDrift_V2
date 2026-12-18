@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1001 &6667389967487762521
+--- !u!1001 &6503245901347699596
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -14,23 +14,23 @@ PrefabInstance:
       objectReference: {fileID: 2100000, guid: 63d0e8e3a907a344cb5fc384810bad7b, type: 2}
     - target: {fileID: -3611565903443167750, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_Name
-      value: Alien
+      value: Alien 1
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 1.72041
+      value: 3.011
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.17187
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 6.47463
+      value: 8.36239
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.9848364
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalRotation.x
@@ -38,11 +38,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.17348568
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: -0
       objectReference: {fileID: 0}
     - target: {fileID: -1655407124361291272, guid: 80629559cd7d7c048b00f44284ba9870, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
